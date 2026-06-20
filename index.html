@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nida Frisør — Luxury Blond Specialist · Lillehammer</title>
+  <meta name="description" content="Nida Frisør i Lillehammer — Luxury Blond Specialist. Eksklusive blondebehandlinger med Davines OI, Heart of Glass og K18. Bestill time." />
+
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- React + ReactDOM + Babel -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FBF4EF', ivory: '#FFFFFF', shell: '#FDF8F4',
+            blush: '#E7C9BE', rose: '#D29F8F',
+            terracotta: '#B5705A', terracottaDark: '#9A5A45',
+            champagne: '#C9A36B',
+            espresso: '#3D2E26', taupe: '#9B8B7E', line: '#EADFD6',
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #FBF4EF; color: #3D2E26; font-family: 'Inter', sans-serif; }
+    .font-display { font-family: 'Fraunces', Georgia, serif; }
+    .eyebrow { font-family: 'Inter', sans-serif; letter-spacing: 0.3em; font-size: 11px; text-transform: uppercase; font-weight: 500; }
+    .hero-img {
+      background-image: linear-gradient(180deg, rgba(61,46,38,0.22), rgba(61,46,38,0.6)), url('https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1800&q=80');
+      background-size: cover; background-position: center;
+    }
+    .fade-in { animation: fadeIn .7s ease-out both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .card-shadow { box-shadow: 0 1px 0 rgba(0,0,0,0.03), 0 16px 40px -22px rgba(61,46,38,0.25); }
+    .divider { display: inline-block; width: 30px; height: 1px; background: #C9A36B; vertical-align: middle; margin-right: 12px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, createContext, useContext } = React;
+
+    /* -----------------------------------------------------------
+     * EDITABLE SETTINGS — paste your real values here
+     * --------------------------------------------------------- */
+    const SUPABASE_URL      = 'https://pegevejkwfjnayboalzu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlZ2V2ZWprd2ZqbmF5Ym9hbHp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyOTU3MDYsImV4cCI6MjA5Njg3MTcwNn0.GpxOOr4BiKni_cByJrwUVBC0dBvj7963ORxMUy9acd4';
+    const FACEBOOK_URL      = 'https://www.facebook.com/nidafrisor/';
+    const INSTAGRAM_URL     = 'https://www.instagram.com/nidafrisor/';
+    const PHONE_DISPLAY     = '+47 957 92 002';
+    const PHONE_LINK        = 'tel:+4795792002';
+    const EMAIL             = 'post@nidafrisor.no';
+    const ADDRESS           = 'Kirkegata 46, 2609 Lillehammer';
+    const MAP_EMBED         = 'https://www.google.com/maps?q=Kirkegata%2046%2C%20Lillehammer%2C%20Norway&output=embed';
+    const STORAGE_BUCKET    = 'gallery';
+
+    // Initialise Supabase client (safe even when CHANGE-ME placeholders are still in)
+    const sb = window.supabase && window.supabase.createClient
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    /* -----------------------------------------------------------
+     * i18n — Norwegian + English
+     * --------------------------------------------------------- */
+    const T = {
+      no: {
+        nav: { home: 'Hjem', about: 'Om Nida', services: 'Tjenester', booking: 'Bestill time', contact: 'Kontakt' },
+        hero: {
+          eyebrow: 'Luxury Blond · Davines · Heart of Glass · K18',
+          title: 'Luxury Blond Specialist\ni Lillehammer.',
+          sub: 'Eksklusive blonde-opplevelser med Davines OI, Heart of Glass og K18. Skånsom teknikk, glansfull finish — og god tid til deg.',
+          ctaPrimary: 'Bestill time',
+          ctaSecondary: 'Se behandlinger',
+        },
+        trust: ['Luxury Blond Specialist', 'Davines · Heart of Glass · K18', 'Personlig konsultasjon', 'Sentralt i Lillehammer'],
+        intro: {
+          eyebrow: 'Velkommen',
+          title: 'Et lunt sted for blondt hår.',
+          body: 'Nida Frisør er en personlig salong i Kirkegata 46 — viet til kunsten å lage sunt, glansfullt og eksklusivt blondt hår. Vi jobber kun med produktene vi tror mest på: Davines OI, Heart of Glass og K18.',
+          link: 'Bli kjent med Nida',
+        },
+        products: {
+          eyebrow: 'Produktverkstedet',
+          title: 'Tre merker. Én tanke.',
+          body: 'Vi har valgt produktene våre med omhu. Hver eneste flaske i salongen er der av en grunn — fordi den gjør håret ditt målbart bedre.',
+          items: [
+            { kicker: 'Italiensk pleie', t: 'Davines OI', d: 'En italiensk pleieserie for absolutt mykhet, glans og anti-frizz — drevet av Roucou-olje fra Amazonas. Vår finish-favoritt.' },
+            { kicker: 'For blondt hår', t: 'Heart of Glass', d: 'Designet spesifikt for blondt og lysnet hår. Beskytter pigmentet, forsterker glansen og bygger opp styrken igjen.' },
+            { kicker: 'Molekylærreparasjon', t: 'K18', d: 'Et patentert peptid som reparerer håret på molekylært nivå etter blondering, balayage og fargearbeid.' },
+          ],
+        },
+        signature: {
+          eyebrow: 'Signaturbehandlinger',
+          title: 'Behandlinger hos Nida.',
+          sub: 'Et utvalg av våre mest etterspurte luksusbehandlinger. Se hele menyen for alle detaljer og priser.',
+          all: 'Se hele menyen',
+          readMore: 'Les mer',
+          duration: 'Tidsbruk',
+          price: 'Pris',
+        },
+        why: {
+          eyebrow: 'Hvorfor Nida Frisør',
+          title: 'Luksus i hvert steg.',
+          items: [
+            { t: 'Spesialkompetanse på blondt', d: 'Nida har gjort lyst hår til sitt fag — du merker forskjellen fra første time.' },
+            { t: 'Premium-produkter', d: 'Vi jobber kun med Davines OI, Heart of Glass og K18 — fordi de gjør håret målbart bedre.' },
+            { t: 'Personlig konsultasjon', d: 'Hver time starter med en samtale, så vi finner det som passer deg og håret ditt.' },
+            { t: 'Tid og ro', d: 'Én kunde av gangen. Ingen stress, ingen hastverk — bare deg, håret ditt og god tid.' },
+          ],
+        },
+        gallery: {
+          eyebrow: 'Galleri',
+          title: 'Nylig fra salongen.',
+          sub: 'Nylige bilder fra salongen. Følg med på det siste arbeidet vårt på Facebook og Instagram.',
+          instagram: 'Følg oss på Instagram',
+          facebook: 'Besøk oss på Facebook',
+        },
+        testimonials: {
+          eyebrow: 'Hva kundene sier',
+          title: 'Fornøyde hoder.',
+          items: [
+            { quote: 'Endelig en frisør som virkelig forstår blondt hår. Jeg har aldri vært så fornøyd med fargen min.', who: 'Marthe, Lillehammer' },
+            { quote: 'Nida tok seg god tid, lyttet, og resultatet ble akkurat som jeg hadde drømt om.', who: 'Camilla, Hamar' },
+            { quote: 'Varm, dyktig og grundig. Balayagen min har fått så utrolig mange komplimenter.', who: 'Ingvild, Lillehammer' },
+          ],
+        },
+        newsletter: {
+          eyebrow: 'Nyhetsbrev',
+          title: 'Bli kjent med nye behandlinger først.',
+          sub: 'Av og til sender vi en hilsen med nye behandlinger, gode råd og småhilsener fra salongen. Ingen støy.',
+          placeholder: 'Din e-post',
+          button: 'Meld meg på',
+          thanks: 'Takk! Du står på listen.',
+          error: 'Noe gikk galt. Prøv igjen.',
+          duplicate: 'Du står allerede på listen — takk for at du følger med.',
+        },
+        visit: {
+          eyebrow: 'Finn oss',
+          title: 'Stikk innom i Kirkegata.',
+          hoursTitle: 'Åpningstider',
+          addressTitle: 'Adresse',
+          phoneTitle: 'Ring oss',
+          cta: 'Bestill time',
+        },
+        about: {
+          eyebrow: 'Om Nida',
+          title: 'Hei, jeg er Nida.',
+          lead: 'Nida Frisør er en liten salong med ett mål: at du skal gå herfra litt lysere til sinns — og i håret.',
+          p1: 'Jeg har alltid vært mest glad i det lyse håndverket. Det er der teknikken virkelig betyr noe, og der jeg ser hvor stor forskjell en god farge kan gjøre for hvordan en person føler seg. Derfor har jeg gjort luksuriøst blondt hår til min spesialitet.',
+          p2: 'I salongen min tar jeg imot én kunde av gangen. Det betyr ingen stress, ingen hastverk — bare deg, håret ditt og god tid til å gjøre ting ordentlig. Vi starter alltid med en prat om hva du ønsker, og hva som faktisk vil kle deg og hårtypen din.',
+          p3: 'Jeg jobber kun med produkter jeg tror helt og fullt på: Davines OI for glans og mykhet, Heart of Glass for blondt hår, og K18 for å reparere håret etter lysning. Velkommen innom Kirkegata 46 — jeg gleder meg til å møte deg.',
+          valuesTitle: 'Slik jobber jeg',
+          values: [
+            { t: 'Ærlige råd', d: 'Jeg sier ifra hvis noe ikke vil kle deg — og foreslår noe som vil.' },
+            { t: 'God tid', d: 'Én kunde av gangen. Du skal aldri føle deg som en på samlebånd.' },
+            { t: 'Sunt hår først', d: 'Vakker farge betyr ingenting hvis håret ikke har det bra.' },
+          ],
+        },
+        servicesPage: {
+          eyebrow: 'Luxury Blond & Care Menu',
+          title: 'Hele menyen.',
+          sub: 'Eksklusive blondebehandlinger og pleieritualer — utviklet rundt produktene vi tror på. Alle priser er fra-priser. Endelig pris avtales ved oppmøte og avhenger av hårets lengde, tykkelse og ønsket resultat.',
+          note: 'Alle priser er i norske kroner og inkluderer mva. Usikker? Bestill en gratis konsultasjon.',
+          consultCta: 'Bestill gratis konsultasjon',
+          addOnsTitle: 'Add-on Services',
+          addOnsKicker: 'Tillegg',
+          includesLabel: 'Inkluderer',
+          processLabel: 'Arbeidsprosess',
+          productsLabel: 'Produkter',
+          durationLabel: 'Tidsbruk',
+          priceLabel: 'Pris',
+          bookLabel: 'Bestill',
+        },
+        bookingPage: {
+          eyebrow: 'Bestill time',
+          title: 'La oss finne en tid.',
+          lead: 'Fyll ut skjemaet med ønsket behandling og en dato som passer. Vi bekrefter timen på e-post eller telefon innen 24 timer.',
+          steps: [
+            { n: '01', t: 'Velg behandling', d: 'Usikker? Velg «Gratis konsultasjon», så finner vi ut av det sammen.' },
+            { n: '02', t: 'Send forespørsel', d: 'Skriv inn ønsket dato og tid på dagen — det trenger ikke være en eksakt klokketid.' },
+            { n: '03', t: 'Vi bekrefter', d: 'Nida tar kontakt og bekrefter timen. Sees i salongen.' },
+          ],
+          formTitle: 'Send forespørsel om time',
+          name: 'Ditt navn',
+          email: 'E-post',
+          phone: 'Telefon',
+          service: 'Ønsket behandling',
+          selectService: 'Velg behandling',
+          consultOption: 'Gratis konsultasjon',
+          date: 'Ønsket dato',
+          time: 'Ønsket tid på dagen',
+          timeAny: 'Ingen preferanse',
+          timeMorning: 'Formiddag (09–12)',
+          timeAfternoon: 'Ettermiddag (12–17)',
+          timeEvening: 'Kveld (17–19, kun torsdag)',
+          notes: 'Andre ønsker eller spørsmål',
+          send: 'Send forespørsel',
+          sending: 'Sender…',
+          success: 'Takk! Vi tar kontakt innen 24 timer for å bekrefte timen.',
+          errorPrefix: 'Noe gikk galt. Vennligst prøv igjen — eller ring oss på',
+          required: 'påkrevd',
+          optional: 'valgfritt',
+          phoneNote: 'Foretrekker du å snakke med noen? Ring',
+          goodToKnow: 'Verdt å vite',
+          gtk: [
+            'Større blondebehandlinger kan ta 4–6 timer — sett av god tid og spis gjerne et godt måltid før.',
+            'Ved store fargeendringer kan en allergitest av huden være nødvendig — gi beskjed på forhånd.',
+            'Avbestilling: gi beskjed senest 24 timer før timen, så slipper du gebyr.',
+          ],
+          hoursTitle: 'Åpningstider',
+        },
+        contact: {
+          eyebrow: 'Kontakt',
+          title: 'Ta kontakt.',
+          lead: 'Lurer du på noe, eller vil du bestille time? Send oss en melding, ring, eller stikk innom i Kirkegata 46.',
+          name: 'Navn',
+          email: 'E-post',
+          message: 'Melding',
+          send: 'Send melding',
+          sending: 'Sender…',
+          thanks: 'Takk! Vi tar kontakt så snart vi kan.',
+          error: 'Noe gikk galt. Vennligst prøv igjen.',
+          hoursTitle: 'Åpningstider',
+          findUs: 'Slik finner du oss',
+        },
+        footer: {
+          tagline: 'Luxury Blond Specialist · Lillehammer',
+          subtagline: 'Davines · Heart of Glass · K18',
+          pages: 'Sider', visitUs: 'Besøk oss', follow: 'Følg oss',
+          rights: '© 2026 Nida Frisør. Alle rettigheter forbeholdt.',
+          book: 'Bestill time',
+        },
+        days: ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'],
+        closed: 'Stengt',
+        perfectFor: 'Perfekt for', perfectAfter: 'Perfekt etter', effect: 'Effekt',
+      },
+      en: {
+        nav: { home: 'Home', about: 'About', services: 'Services', booking: 'Book', contact: 'Contact' },
+        hero: {
+          eyebrow: 'Luxury Blond · Davines · Heart of Glass · K18',
+          title: 'Luxury Blond Specialist\nin Lillehammer.',
+          sub: 'Exclusive blonde experiences with Davines OI, Heart of Glass and K18. Gentle technique, lustrous finish — and unhurried time for you.',
+          ctaPrimary: 'Book an appointment',
+          ctaSecondary: 'See treatments',
+        },
+        trust: ['Luxury Blond Specialist', 'Davines · Heart of Glass · K18', 'Personal consultation', 'Central Lillehammer'],
+        intro: {
+          eyebrow: 'Welcome',
+          title: 'A warm place for blonde hair.',
+          body: 'Nida Frisør is a personal salon at Kirkegata 46 — devoted to the craft of healthy, lustrous and exclusive blonde hair. We work only with the products we believe in most: Davines OI, Heart of Glass and K18.',
+          link: 'Get to know Nida',
+        },
+        products: {
+          eyebrow: 'Our products',
+          title: 'Three brands. One philosophy.',
+          body: 'We have chosen our products with care. Every bottle in the salon is there for a reason — because it makes your hair measurably better.',
+          items: [
+            { kicker: 'Italian care', t: 'Davines OI', d: 'An Italian care line for absolute softness, shine and anti-frizz — powered by Roucou oil from the Amazon. Our finish favourite.' },
+            { kicker: 'For blonde hair', t: 'Heart of Glass', d: 'Designed specifically for blonde and lightened hair. Protects the pigment, enhances shine and rebuilds strength.' },
+            { kicker: 'Molecular repair', t: 'K18', d: 'A patented peptide that repairs hair at the molecular level after lightening, balayage and colour work.' },
+          ],
+        },
+        signature: {
+          eyebrow: 'Signature treatments',
+          title: 'Treatments at Nida.',
+          sub: 'A selection of our most requested luxury treatments. See the full menu for all details and prices.',
+          all: 'See the full menu',
+          readMore: 'Read more',
+          duration: 'Duration',
+          price: 'Price',
+        },
+        why: {
+          eyebrow: 'Why Nida Frisør',
+          title: 'Luxury in every step.',
+          items: [
+            { t: 'Real blonde expertise', d: 'Nida has made light hair her craft — you will feel the difference from the first visit.' },
+            { t: 'Premium products', d: 'We work only with Davines OI, Heart of Glass and K18 — because they make hair measurably better.' },
+            { t: 'Personal consultation', d: 'Every appointment starts with a conversation, so we find what suits you and your hair.' },
+            { t: 'Time and calm', d: 'One client at a time. No stress, no rush — just you, your hair and unhurried time.' },
+          ],
+        },
+        gallery: {
+          eyebrow: 'Gallery',
+          title: 'Recently from the salon.',
+          sub: 'Recent photos from the salon. Follow our latest work on Facebook and Instagram.',
+          instagram: 'Follow us on Instagram',
+          facebook: 'Visit us on Facebook',
+        },
+        testimonials: {
+          eyebrow: 'What clients say',
+          title: 'Happy heads.',
+          items: [
+            { quote: 'Finally a stylist who truly understands blonde hair. I have never been so happy with my colour.', who: 'Marthe, Lillehammer' },
+            { quote: 'Nida took her time, listened, and the result was exactly what I had dreamed of.', who: 'Camilla, Hamar' },
+            { quote: 'Warm, skilled and thorough. My balayage has had so many compliments.', who: 'Ingvild, Lillehammer' },
+          ],
+        },
+        newsletter: {
+          eyebrow: 'Newsletter',
+          title: 'Be first to know about new treatments.',
+          sub: 'Now and then we send a note with new treatments, gentle care tips and small hellos from the salon. No noise.',
+          placeholder: 'Your email',
+          button: 'Subscribe',
+          thanks: 'Thank you! You are on the list.',
+          error: 'Something went wrong. Please try again.',
+          duplicate: 'You are already on the list — thank you for following us.',
+        },
+        visit: {
+          eyebrow: 'Find us', title: 'Drop by on Kirkegata.',
+          hoursTitle: 'Opening hours', addressTitle: 'Address', phoneTitle: 'Call us', cta: 'Book an appointment',
+        },
+        about: {
+          eyebrow: 'About Nida',
+          title: 'Hi, I am Nida.',
+          lead: 'Nida Frisør is a small salon with one goal: that you leave a little brighter — in spirit, and in your hair.',
+          p1: 'I have always loved the light side of the craft most. It is where technique really matters, and where I see the biggest difference a good colour can make to how a person feels. That is why I have made luxurious blonde hair my specialty.',
+          p2: 'In my salon I see one client at a time. That means no stress and no rush — just you, your hair and the time to do things properly. We always start with a chat about what you want, and what will genuinely suit you and your hair type.',
+          p3: 'I work only with products I fully believe in: Davines OI for shine and softness, Heart of Glass for blonde hair, and K18 to repair the hair after lightening. Welcome to Kirkegata 46 — I look forward to meeting you.',
+          valuesTitle: 'How I work',
+          values: [
+            { t: 'Honest advice', d: 'I will tell you if something will not suit you — and suggest something that will.' },
+            { t: 'Unhurried time', d: 'One client at a time. You should never feel like you are on a conveyor belt.' },
+            { t: 'Healthy hair first', d: 'Beautiful colour means nothing if the hair is not in good shape.' },
+          ],
+        },
+        servicesPage: {
+          eyebrow: 'Luxury Blond & Care Menu',
+          title: 'The full menu.',
+          sub: 'Exclusive blonde treatments and care rituals — built around the products we believe in. All prices are starting prices. Final prices are agreed in the salon and depend on hair length, thickness and the result you want.',
+          note: 'All prices are in Norwegian kroner and include VAT. Not sure? Book a free consultation.',
+          consultCta: 'Book a free consultation',
+          addOnsTitle: 'Add-on Services',
+          addOnsKicker: 'Add-ons',
+          includesLabel: 'Includes', processLabel: 'Process', productsLabel: 'Products',
+          durationLabel: 'Duration', priceLabel: 'Price', bookLabel: 'Book',
+        },
+        bookingPage: {
+          eyebrow: 'Book an appointment',
+          title: 'Let us find a time.',
+          lead: 'Fill in the form with your preferred treatment and a date that suits you. We will confirm by email or phone within 24 hours.',
+          steps: [
+            { n: '01', t: 'Choose a treatment', d: 'Not sure? Choose "Free consultation" and we will work it out together.' },
+            { n: '02', t: 'Send your request', d: 'Add a preferred date and time of day — it does not have to be an exact hour.' },
+            { n: '03', t: 'We confirm', d: 'Nida will get in touch and confirm the appointment. See you in the salon.' },
+          ],
+          formTitle: 'Send a booking request',
+          name: 'Your name',
+          email: 'Email',
+          phone: 'Phone',
+          service: 'Desired treatment',
+          selectService: 'Choose a treatment',
+          consultOption: 'Free consultation',
+          date: 'Preferred date',
+          time: 'Preferred time of day',
+          timeAny: 'No preference',
+          timeMorning: 'Morning (09–12)',
+          timeAfternoon: 'Afternoon (12–17)',
+          timeEvening: 'Evening (17–19, Thursday only)',
+          notes: 'Anything else',
+          send: 'Send request',
+          sending: 'Sending…',
+          success: 'Thank you! We will confirm within 24 hours.',
+          errorPrefix: 'Something went wrong. Please try again — or call us on',
+          required: 'required',
+          optional: 'optional',
+          phoneNote: 'Prefer to speak to someone? Call',
+          goodToKnow: 'Good to know',
+          gtk: [
+            'Larger blonde treatments can take 4–6 hours — set aside plenty of time and have a good meal beforehand.',
+            'For major colour changes a skin (allergy) test may be needed — please let us know in advance.',
+            'Cancellations: please give notice at least 24 hours before your appointment to avoid a fee.',
+          ],
+          hoursTitle: 'Opening hours',
+        },
+        contact: {
+          eyebrow: 'Contact', title: 'Get in touch.',
+          lead: 'Have a question, or want to book a time? Send us a message, call, or drop by at Kirkegata 46.',
+          name: 'Name', email: 'Email', message: 'Message',
+          send: 'Send message', sending: 'Sending…',
+          thanks: 'Thank you! We will be in touch as soon as we can.',
+          error: 'Something went wrong. Please try again.',
+          hoursTitle: 'Opening hours', findUs: 'How to find us',
+        },
+        footer: {
+          tagline: 'Luxury Blond Specialist · Lillehammer',
+          subtagline: 'Davines · Heart of Glass · K18',
+          pages: 'Pages', visitUs: 'Visit us', follow: 'Follow us',
+          rights: '© 2026 Nida Frisør. All rights reserved.',
+          book: 'Book now',
+        },
+        days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        closed: 'Closed',
+        perfectFor: 'Perfect for', perfectAfter: 'Perfect after', effect: 'Effect',
+      },
+    };
+
+    /* -----------------------------------------------------------
+     * Data
+     * --------------------------------------------------------- */
+    const openingHours = ['09:00–17:00', '09:00–17:00', '09:00–17:00', '09:00–19:00', '09:00–17:00', '10:00–14:00', null];
+
+    const luxuryServices = [
+      {
+        name: { no: 'Nida Signature Blond Experience', en: 'Nida Signature Blond Experience' },
+        sub:  { no: 'Eksklusiv blondebehandling', en: 'Exclusive blonde treatment' },
+        desc: {
+          no: 'En luksuriøs blond-opplevelse utviklet for deg som ønsker sunt, glansfullt og eksklusivt blondt hår.',
+          en: 'A luxurious blonde experience created for you who want healthy, lustrous and exclusive blonde hair.',
+        },
+        includes: {
+          no: ['Personlig konsultasjon', 'AirTouch / balayage / highlights', 'Glossing & toning', 'Heart of Glass blond ritual', 'K18 Molecular Repair', 'Massasje under hårvask', 'Luxury styling'],
+          en: ['Personal consultation', 'AirTouch / balayage / highlights', 'Glossing & toning', 'Heart of Glass blond ritual', 'K18 Molecular Repair', 'Scalp massage during wash', 'Luxury styling'],
+        },
+        process: {
+          no: ['Konsultasjon og håranalyse', 'Blondeteknikk utføres', 'Skylling og toning', 'Heart of Glass ritual', 'K18 behandling', 'Styling med OI luxury finish'],
+          en: ['Consultation and hair analysis', 'Blonde technique applied', 'Rinse and toning', 'Heart of Glass ritual', 'K18 treatment', 'Styling with OI luxury finish'],
+        },
+        products: ['Heart of Glass Shampoo', 'Heart of Glass Conditioner', 'Heart of Glass Sheer Glaze', 'K18 Molecular Repair', 'OI Milk', 'OI Oil'],
+        time:  { no: '4–6 timer', en: '4–6 hours' },
+        price: { no: 'Fra 4 200–5 500 kr', en: 'From 4 200–5 500 kr' },
+        featured: true,
+        tag: { no: 'Signaturbehandling', en: 'Signature' },
+      },
+      {
+        name: { no: 'AirTouch Luxury Blond', en: 'AirTouch Luxury Blond' },
+        sub:  { no: 'Myke, naturlige overganger', en: 'Soft, natural transitions' },
+        desc: {
+          no: 'En eksklusiv blondeteknikk med myke, naturlige overganger og luksuriøs finish.',
+          en: 'An exclusive blonde technique with soft, natural transitions and a luxurious finish.',
+        },
+        includes: {
+          no: ['Konsultasjon', 'AirTouch teknikk', 'Toning', 'Blond pleieritual', 'Styling'],
+          en: ['Consultation', 'AirTouch technique', 'Toning', 'Blonde care ritual', 'Styling'],
+        },
+        process: {
+          no: ['Seksjonering og AirTouch', 'Lysning', 'Toning og glossing', 'Heart of Glass behandling', 'Finish med OI produkter'],
+          en: ['Sectioning and AirTouch', 'Lightening', 'Toning and glossing', 'Heart of Glass treatment', 'Finish with OI products'],
+        },
+        products: ['Heart of Glass Shampoo', 'Heart of Glass Intense Treatment', 'OI Milk', 'OI Oil'],
+        time:  { no: '4–7 timer', en: '4–7 hours' },
+        price: { no: 'Fra 3 500–5 000 kr', en: 'From 3 500–5 000 kr' },
+      },
+      {
+        name: { no: 'Scandinavian Blond Refresh', en: 'Scandinavian Blond Refresh' },
+        sub:  { no: 'Frisk opp tone og glans', en: 'Refresh tone and shine' },
+        desc: {
+          no: 'Perfekt mellom større blondebehandlinger for å friske opp tonen og glansen.',
+          en: 'Perfect between larger blonde treatments to refresh the tone and shine.',
+        },
+        includes: {
+          no: ['Glossing', 'Toning', 'Shine ritual', 'Styling'],
+          en: ['Glossing', 'Toning', 'Shine ritual', 'Styling'],
+        },
+        process: {
+          no: ['Rens', 'Glossing / toning', 'Heart of Glass ritual', 'Styling'],
+          en: ['Cleanse', 'Glossing / toning', 'Heart of Glass ritual', 'Styling'],
+        },
+        products: ['Heart of Glass Shampoo', 'Heart of Glass Conditioner', 'Heart of Glass Sheer Glaze', 'OI Oil'],
+        time:  { no: '1,5–2 timer', en: '1.5–2 hours' },
+        price: { no: 'Fra 1 900 kr', en: 'From 1 900 kr' },
+      },
+      {
+        name: { no: 'Heart of Glass Blond Ritual', en: 'Heart of Glass Blond Ritual' },
+        sub:  { no: 'Intens pleie for blondt hår', en: 'Intense care for blonde hair' },
+        desc: { no: 'Intens pleiebehandling for blondt og lysnet hår.', en: 'Intense care treatment for blonde and lightened hair.' },
+        includes: {
+          no: ['Tørt blondt hår', 'Glansløs blond', 'Sensitivt hår etter lysning'],
+          en: ['Dry blonde hair', 'Dull blonde', 'Sensitive hair after lightening'],
+        },
+        includesLabelKey: 'perfectFor',
+        process: {
+          no: ['Rens med Heart of Glass Shampoo', 'Intensiv pleie', 'Massasje', 'Sheer Glaze finish', 'Styling'],
+          en: ['Cleanse with Heart of Glass Shampoo', 'Intensive care', 'Massage', 'Sheer Glaze finish', 'Styling'],
+        },
+        products: ['Heart of Glass Shampoo', 'Heart of Glass Conditioner', 'Heart of Glass Intense Treatment', 'Heart of Glass Sheer Glaze'],
+        time:  { no: '45–60 min', en: '45–60 min' },
+        price: { no: '1 190 kr', en: '1 190 kr' },
+      },
+      {
+        name: { no: 'OI Luxury Shine Ritual', en: 'OI Luxury Shine Ritual' },
+        sub:  { no: 'Spa-opplevelse for håret', en: 'A spa experience for the hair' },
+        desc: {
+          no: 'En eksklusiv spa-opplevelse som gir maksimal glans, mykhet og luksuriøs følelse.',
+          en: 'An exclusive spa experience for maximum shine, softness and a luxurious feel.',
+        },
+        includes: {
+          no: ['Silkemykt hår', 'Anti-frizz', 'Luksuriøs glans'],
+          en: ['Silken hair', 'Anti-frizz', 'Luxurious shine'],
+        },
+        includesLabelKey: 'effect',
+        process: {
+          no: ['Rens med OI Shampoo', 'OI Hair Butter behandling', 'Massasje med varmehåndkle', 'Styling med OI Milk & OI Oil'],
+          en: ['Cleanse with OI Shampoo', 'OI Hair Butter treatment', 'Massage with warm towel', 'Styling with OI Milk & OI Oil'],
+        },
+        products: ['OI Shampoo', 'OI Conditioner', 'OI Hair Butter', 'OI All In One Milk', 'OI Oil'],
+        time:  { no: '45 min', en: '45 min' },
+        price: { no: '990 kr', en: '990 kr' },
+      },
+      {
+        name: { no: 'K18 Molecular Repair', en: 'K18 Molecular Repair' },
+        sub:  { no: 'Reparasjon etter blondering', en: 'Repair after lightening' },
+        desc: {
+          no: 'Intens reparerende behandling som styrker håret etter kjemiske behandlinger.',
+          en: 'Intense restorative treatment that strengthens hair after chemical treatments.',
+        },
+        includes: {
+          no: ['AirTouch', 'Balayage', 'Bleking', 'Slitt blondt hår'],
+          en: ['AirTouch', 'Balayage', 'Bleach', 'Worn blonde hair'],
+        },
+        includesLabelKey: 'perfectAfter',
+        process: {
+          no: ['Håndkletørt hår', 'Påføring av K18', 'Virketid 4 minutter', 'Styling'],
+          en: ['Towel-dried hair', 'K18 application', '4-minute activation', 'Styling'],
+        },
+        products: ['K18 Molecular Repair Mask'],
+        time:  { no: '15–20 min', en: '15–20 min' },
+        price: { no: '450–690 kr', en: '450–690 kr' },
+      },
+      {
+        name: { no: 'Deep Repair Blond Therapy', en: 'Deep Repair Blond Therapy' },
+        sub:  { no: 'Dybdepleie for skadet blondt hår', en: 'Deep care for damaged blonde hair' },
+        desc: { no: 'Dybdepleiende behandling for sensitivt og skadet blondt hår.', en: 'Deep-care treatment for sensitive and damaged blonde hair.' },
+        process: {
+          no: ['Rens', 'Intensiv maske', 'K18 repair', 'Massasje', 'Styling med OI finish'],
+          en: ['Cleanse', 'Intensive mask', 'K18 repair', 'Massage', 'Styling with OI finish'],
+        },
+        products: ['Heart of Glass Intense Treatment', 'K18', 'OI Oil', 'OI Milk'],
+        time:  { no: '60 min', en: '60 min' },
+        price: { no: '1 290 kr', en: '1 290 kr' },
+      },
+    ];
+
+    const addOnServices = [
+      { name: { no: 'K18 Upgrade', en: 'K18 Upgrade' }, price: '450 kr' },
+      { name: { no: 'Glossing', en: 'Glossing' }, price: '490 kr' },
+      { name: { no: 'Ekstra toning', en: 'Extra toning' }, price: '450 kr' },
+      { name: { no: 'Luxury styling', en: 'Luxury styling' }, price: '390 kr' },
+      { name: { no: 'Massasje', en: 'Massage' }, price: '250 kr' },
+    ];
+
+    // Used only as a fallback if the Supabase Storage gallery bucket is empty or unreachable
+    const fallbackGallery = [
+      'https://images.unsplash.com/photo-1605497788044-5a32c7078486?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1522337660859-02fbefca4702?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1599387737838-626bfd49d18d?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=700&q=80',
+    ];
+
+    const testimonials_unused = []; // (kept for clarity — items live inside T.[lang].testimonials)
+
+    /* -----------------------------------------------------------
+     * Context
+     * --------------------------------------------------------- */
+    const AppCtx = createContext(null);
+    const useApp = () => useContext(AppCtx);
+
+    function AppProvider({ children }) {
+      const [page, setPage] = useState('home');
+      const [lang, setLang] = useState('no');
+      const t = T[lang];
+      const nav = (p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      return (
+        <AppCtx.Provider value={{ page, nav, lang, setLang, t }}>{children}</AppCtx.Provider>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Logo
+     * --------------------------------------------------------- */
+    function Logo({ className = 'h-10', dark }) {
+      const word = dark ? '#FBF4EF' : '#3D2E26';
+      return (
+        <svg viewBox="0 0 260 60" xmlns="http://www.w3.org/2000/svg" className={className} aria-label="Nida Frisør">
+          <g transform="translate(4,5)" fill="none" stroke="#C9A36B" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M7 3 C 1 17, 15 27, 8 49" />
+            <path d="M18 1 C 12 19, 27 27, 19 51" />
+            <path d="M29 3 C 23 17, 37 27, 30 49" />
+          </g>
+          <g transform="translate(58,0)">
+            <text x="0" y="34" fontFamily="Fraunces, serif" fontSize="32" fontStyle="italic" fontWeight="500" fill={word}>Nida</text>
+            <text x="2" y="50" fontFamily="Inter, sans-serif" fontSize="9" letterSpacing="3.2" fill={dark ? '#C9A36B' : '#9B8B7E'}>LUXURY BLOND · LILLEHAMMER</text>
+          </g>
+        </svg>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Reusable bits
+     * --------------------------------------------------------- */
+    function Eyebrow({ children, gold }) {
+      return <div className={`eyebrow ${gold ? 'text-champagne' : 'text-terracotta'}`}><span className="divider" />{children}</div>;
+    }
+
+    function BookButton({ children, block }) {
+      const { nav } = useApp();
+      return (
+        <button onClick={() => nav('booking')}
+          className={`inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracottaDark text-cream px-7 py-3.5 text-sm font-medium tracking-wide transition-colors ${block ? 'w-full' : ''}`}>
+          {children} <span aria-hidden>→</span>
+        </button>
+      );
+    }
+
+    function PrimaryButton({ onClick, children, block, type = 'submit', disabled }) {
+      return (
+        <button type={type} onClick={onClick} disabled={disabled}
+          className={`inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracottaDark disabled:opacity-60 disabled:cursor-not-allowed text-cream px-7 py-3.5 text-sm font-medium tracking-wide transition-colors ${block ? 'w-full' : ''}`}>
+          {children}
+        </button>
+      );
+    }
+
+    function GhostButton({ onClick, children, light }) {
+      return (
+        <button onClick={onClick}
+          className={`inline-flex items-center justify-center gap-2 border px-7 py-3.5 text-sm font-medium tracking-wide transition-colors ${
+            light ? 'border-cream/45 text-cream hover:border-cream' : 'border-espresso/25 text-espresso hover:border-terracotta hover:text-terracotta'}`}>
+          {children}
+        </button>
+      );
+    }
+
+    function SectionHead({ eyebrow, title, sub, center, gold }) {
+      return (
+        <div className={`mb-12 ${center ? 'text-center max-w-2xl mx-auto' : 'max-w-2xl'}`}>
+          <Eyebrow gold={gold}>{eyebrow}</Eyebrow>
+          <h2 className="font-display text-4xl md:text-5xl leading-[1.08] text-espresso mt-4">{title}</h2>
+          {sub && <p className="mt-4 text-espresso/70 leading-relaxed">{sub}</p>}
+        </div>
+      );
+    }
+
+    function Field({ label, required, optional, children }) {
+      return (
+        <label className="block">
+          <div className="text-xs tracking-widest uppercase text-taupe mb-2 flex items-center gap-2">
+            <span>{label}</span>
+            {required && <span className="text-[10px] text-terracotta normal-case tracking-normal">· {required}</span>}
+            {optional && <span className="text-[10px] text-taupe normal-case tracking-normal italic">· {optional}</span>}
+          </div>
+          {children}
+        </label>
+      );
+    }
+
+    const fieldClasses = 'w-full bg-cream border border-line px-4 py-3 focus:outline-none focus:border-terracotta';
+
+    /* -----------------------------------------------------------
+     * Navbar
+     * --------------------------------------------------------- */
+    function Nav() {
+      const { nav, page, lang, setLang, t } = useApp();
+      const [open, setOpen] = useState(false);
+      const link = (key, label) => (
+        <button onClick={() => { nav(key); setOpen(false); }}
+          className={`text-sm tracking-wide transition-colors ${page === key ? 'text-espresso font-medium' : 'text-espresso/65 hover:text-terracotta'}`}>
+          {label}
+        </button>
+      );
+      return (
+        <header className="sticky top-0 z-40 backdrop-blur bg-cream/90 border-b border-line">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 h-20 flex items-center justify-between">
+            <button onClick={() => nav('home')}><Logo className="h-11" /></button>
+            <nav className="hidden lg:flex items-center gap-9">
+              {link('home', t.nav.home)}
+              {link('about', t.nav.about)}
+              {link('services', t.nav.services)}
+              {link('contact', t.nav.contact)}
+            </nav>
+            <div className="flex items-center gap-4">
+              <a href={PHONE_LINK} className="hidden md:flex items-center gap-2 text-sm text-espresso/75 hover:text-terracotta">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L20 13l2 5v4a1 1 0 0 1-1 1A18 18 0 0 1 3 5a1 1 0 0 1 1-1" />
+                </svg>
+                {PHONE_DISPLAY}
+              </a>
+              <div className="hidden sm:flex items-center text-xs tracking-widest">
+                <button onClick={() => setLang('no')} className={`px-1.5 py-1 ${lang === 'no' ? 'text-espresso font-semibold' : 'text-taupe hover:text-terracotta'}`}>NO</button>
+                <span className="text-line">/</span>
+                <button onClick={() => setLang('en')} className={`px-1.5 py-1 ${lang === 'en' ? 'text-espresso font-semibold' : 'text-taupe hover:text-terracotta'}`}>EN</button>
+              </div>
+              <button onClick={() => nav('booking')}
+                className="hidden sm:inline-flex bg-terracotta hover:bg-terracottaDark text-cream px-5 py-2.5 text-sm font-medium tracking-wide transition-colors">
+                {t.nav.booking}
+              </button>
+              <button onClick={() => setOpen(!open)} className="lg:hidden p-2 text-espresso">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+              </button>
+            </div>
+          </div>
+          {open && (
+            <div className="lg:hidden border-t border-line bg-cream">
+              <div className="px-6 py-5 flex flex-col gap-4">
+                {link('home', t.nav.home)}
+                {link('about', t.nav.about)}
+                {link('services', t.nav.services)}
+                {link('booking', t.nav.booking)}
+                {link('contact', t.nav.contact)}
+                <div className="flex items-center gap-3 pt-3 border-t border-line">
+                  <a href={PHONE_LINK} className="text-sm text-terracotta">{PHONE_DISPLAY}</a>
+                  <span className="text-line">·</span>
+                  <button onClick={() => setLang('no')} className={`text-xs tracking-widest ${lang === 'no' ? 'text-espresso font-semibold' : 'text-taupe'}`}>NO</button>
+                  <button onClick={() => setLang('en')} className={`text-xs tracking-widest ${lang === 'en' ? 'text-espresso font-semibold' : 'text-taupe'}`}>EN</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </header>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Home — sections
+     * --------------------------------------------------------- */
+    function Hero() {
+      const { t, nav } = useApp();
+      return (
+        <section className="relative hero-img text-cream">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 py-32 md:py-44">
+            <div className="max-w-2xl fade-in">
+              <div className="eyebrow text-cream/80 mb-6"><span className="inline-block w-8 h-px bg-champagne mr-3 align-middle" />{t.hero.eyebrow}</div>
+              <h1 className="font-display text-5xl md:text-7xl leading-[1.04] whitespace-pre-line">{t.hero.title}</h1>
+              <p className="mt-6 text-cream/90 max-w-xl leading-relaxed">{t.hero.sub}</p>
+              <div className="mt-10 flex flex-wrap gap-4">
+                <BookButton>{t.hero.ctaPrimary}</BookButton>
+                <GhostButton light onClick={() => nav('services')}>{t.hero.ctaSecondary}</GhostButton>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function TrustStrip() {
+      const { t } = useApp();
+      return (
+        <div className="bg-espresso text-cream/85">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 py-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm">
+            {t.trust.map((item, i) => (
+              <span key={i} className="flex items-center gap-2"><span className="text-champagne">✦</span>{item}</span>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function Intro() {
+      const { t, nav } = useApp();
+      return (
+        <section className="py-24 md:py-32">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 grid md:grid-cols-2 gap-14 items-center">
+            <div className="relative">
+              <div className="aspect-[4/5] overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?auto=format&fit=crop&w=1000&q=80" alt="" className="w-full h-full object-cover" />
+              </div>
+              <div className="absolute -bottom-6 -right-4 md:-right-6 bg-champagne text-espresso px-7 py-5 max-w-[240px]">
+                <div className="font-display text-3xl italic">Nida</div>
+                <div className="text-xs tracking-widest uppercase mt-1">Luxury Blond Specialist</div>
+              </div>
+            </div>
+            <div>
+              <Eyebrow>{t.intro.eyebrow}</Eyebrow>
+              <h2 className="font-display text-4xl md:text-5xl leading-[1.08] mt-4 text-espresso">{t.intro.title}</h2>
+              <p className="mt-5 text-espresso/75 text-lg leading-relaxed">{t.intro.body}</p>
+              <button onClick={() => nav('about')} className="mt-8 inline-flex items-center gap-2 text-terracotta hover:text-terracottaDark text-sm tracking-wide border-b border-terracotta pb-1">
+                {t.intro.link} <span aria-hidden>→</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function Products() {
+      const { t } = useApp();
+      return (
+        <section className="py-24 md:py-32 bg-shell border-y border-line">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10">
+            <div className="max-w-2xl">
+              <Eyebrow gold>{t.products.eyebrow}</Eyebrow>
+              <h2 className="font-display text-4xl md:text-5xl leading-[1.08] mt-4 text-espresso">{t.products.title}</h2>
+              <p className="mt-5 text-espresso/75 leading-relaxed">{t.products.body}</p>
+            </div>
+            <div className="grid md:grid-cols-3 gap-px bg-line mt-12 border border-line">
+              {t.products.items.map((it, i) => (
+                <div key={i} className="bg-cream p-8 md:p-10">
+                  <div className="text-[10px] tracking-widest uppercase text-champagne">{it.kicker}</div>
+                  <h3 className="font-display text-3xl text-espresso mt-2 italic">{it.t}</h3>
+                  <div className="w-8 h-px bg-champagne mt-4 mb-5" />
+                  <p className="text-sm text-espresso/75 leading-relaxed">{it.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function SignatureCards() {
+      const { t, lang, nav } = useApp();
+      const featured = luxuryServices.slice(0, 3);
+      return (
+        <section className="py-24 md:py-32">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10">
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
+              <div className="max-w-xl">
+                <Eyebrow>{t.signature.eyebrow}</Eyebrow>
+                <h2 className="font-display text-4xl md:text-5xl mt-4 text-espresso leading-[1.08]">{t.signature.title}</h2>
+                <p className="mt-4 text-espresso/70">{t.signature.sub}</p>
+              </div>
+              <button onClick={() => nav('services')} className="self-start md:self-end text-sm tracking-widest uppercase text-terracotta border-b border-terracotta pb-1">{t.signature.all} →</button>
+            </div>
+            <div className="grid md:grid-cols-3 gap-6">
+              {featured.map((s, i) => (
+                <article key={i} className={`bg-ivory card-shadow p-8 flex flex-col ${s.featured ? 'ring-1 ring-champagne/40' : ''}`}>
+                  {s.tag && <span className="self-start text-[10px] tracking-widest uppercase text-champagne mb-3">✦ {s.tag[lang]}</span>}
+                  <h3 className="font-display text-2xl text-espresso leading-tight">{s.name[lang]}</h3>
+                  <div className="font-display italic text-terracotta text-sm mt-1">{s.sub[lang]}</div>
+                  <p className="mt-4 text-sm text-espresso/70 leading-relaxed flex-1">{s.desc[lang]}</p>
+                  <div className="mt-6 pt-5 border-t border-line">
+                    <div className="flex gap-6">
+                      <div>
+                        <div className="text-[10px] tracking-widest uppercase text-taupe">{t.signature.duration}</div>
+                        <div className="text-sm text-espresso mt-0.5">{s.time[lang]}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] tracking-widest uppercase text-taupe">{t.signature.price}</div>
+                        <div className="font-display text-lg text-espresso mt-0.5">{s.price[lang]}</div>
+                      </div>
+                    </div>
+                    <button onClick={() => nav('services')} className="mt-5 text-terracotta hover:text-terracottaDark text-xs tracking-widest uppercase border-b border-terracotta pb-0.5">
+                      {t.signature.readMore} →
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function WhyUs() {
+      const { t } = useApp();
+      return (
+        <section className="py-24 md:py-32 bg-blush/25">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10">
+            <SectionHead eyebrow={t.why.eyebrow} title={t.why.title} center />
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 mt-4">
+              {t.why.items.map((it, i) => (
+                <div key={i} className="text-center">
+                  <div className="w-14 h-14 mx-auto rounded-full bg-champagne/25 flex items-center justify-center">
+                    <span className="font-display text-2xl text-terracotta italic">{i + 1}</span>
+                  </div>
+                  <h3 className="font-display text-2xl text-espresso mt-4">{it.t}</h3>
+                  <p className="mt-2 text-sm text-espresso/70 leading-relaxed">{it.d}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Gallery — fetches from Supabase Storage, falls back to stock
+     * --------------------------------------------------------- */
+    function Gallery() {
+      const { t } = useApp();
+      const [images, setImages] = useState(fallbackGallery);
+      const [usingFallback, setUsingFallback] = useState(true);
+
+      useEffect(() => {
+        let cancelled = false;
+        async function loadGallery() {
+          if (!sb) return;
+          try {
+            const { data, error } = await sb.storage.from(STORAGE_BUCKET).list('', {
+              limit: 12,
+              sortBy: { column: 'created_at', order: 'desc' },
+            });
+            if (cancelled) return;
+            if (error || !data || data.length === 0) return;
+            const fileItems = data.filter(f => f.name && !f.name.startsWith('.'));
+            if (fileItems.length === 0) return;
+            const urls = fileItems.map(f =>
+              sb.storage.from(STORAGE_BUCKET).getPublicUrl(f.name).data.publicUrl
+            );
+            setImages(urls);
+            setUsingFallback(false);
+          } catch (e) {
+            // Ignore — keep fallback
+          }
+        }
+        loadGallery();
+        return () => { cancelled = true; };
+      }, []);
+
+      return (
+        <section className="py-24 md:py-32">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10">
+            <SectionHead eyebrow={t.gallery.eyebrow} title={t.gallery.title} sub={t.gallery.sub} center />
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
+              {images.slice(0, 9).map((src, i) => (
+                <a key={i} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="group relative aspect-square overflow-hidden bg-shell">
+                  <img src={src} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <div className="absolute inset-0 bg-espresso/0 group-hover:bg-espresso/35 transition-colors flex items-center justify-center">
+                    <svg className="opacity-0 group-hover:opacity-100 transition-opacity text-cream" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                      <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" />
+                    </svg>
+                  </div>
+                </a>
+              ))}
+            </div>
+            <div className="flex flex-wrap justify-center gap-4 mt-10">
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-espresso hover:bg-terracotta text-cream px-6 py-3 text-sm tracking-wide transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" /></svg>
+                {t.gallery.instagram}
+              </a>
+              <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 border border-espresso/25 hover:border-terracotta hover:text-terracotta text-espresso px-6 py-3 text-sm tracking-wide transition-colors">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 22v-8h3l1-4h-4V7.5C13 6.6 13.4 6 14.7 6H17V2.5C16.6 2.4 15.3 2.3 14 2.3 11.3 2.3 9.5 4 9.5 7v3H6.5v4h3v8H13z" /></svg>
+                {t.gallery.facebook}
+              </a>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function Testimonials() {
+      const { t } = useApp();
+      return (
+        <section className="py-24 md:py-32 bg-espresso text-cream">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10">
+            <div className="text-center max-w-2xl mx-auto mb-14">
+              <div className="eyebrow text-champagne"><span className="inline-block w-8 h-px bg-champagne mr-3 align-middle" />{t.testimonials.eyebrow}</div>
+              <h2 className="font-display text-4xl md:text-5xl mt-4 leading-[1.08]">{t.testimonials.title}</h2>
+            </div>
+            <div className="grid md:grid-cols-3 gap-10">
+              {t.testimonials.items.map((it, i) => (
+                <figure key={i} className="text-center">
+                  <div className="text-champagne text-lg tracking-widest">★★★★★</div>
+                  <blockquote className="font-display text-xl md:text-2xl italic leading-snug mt-4">{it.quote}</blockquote>
+                  <figcaption className="mt-5 text-xs tracking-widest uppercase text-cream/60">— {it.who}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Newsletter
+     * --------------------------------------------------------- */
+    function Newsletter() {
+      const { t, lang } = useApp();
+      const [email, setEmail] = useState('');
+      const [status, setStatus] = useState('idle');  // idle | sending | success | error | duplicate
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        if (!sb) { setStatus('error'); return; }
+        setStatus('sending');
+        const { error } = await sb.from('newsletter_subscribers').insert({ email, lang });
+        if (error) {
+          if (error.code === '23505' || /duplicate/i.test(error.message)) setStatus('duplicate');
+          else setStatus('error');
+        } else {
+          setStatus('success');
+          setEmail('');
+        }
+      };
+      return (
+        <section className="py-20 md:py-24 bg-shell border-y border-line">
+          <div className="max-w-3xl mx-auto px-6 text-center">
+            <Eyebrow gold>{t.newsletter.eyebrow}</Eyebrow>
+            <h2 className="font-display text-3xl md:text-4xl mt-4 text-espresso leading-[1.08]">{t.newsletter.title}</h2>
+            <p className="mt-4 text-espresso/70">{t.newsletter.sub}</p>
+            <form onSubmit={onSubmit} className="mt-7 flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+                placeholder={t.newsletter.placeholder}
+                className="flex-1 bg-cream border border-line px-4 py-3 focus:outline-none focus:border-terracotta" />
+              <button type="submit" disabled={status === 'sending'}
+                className="bg-terracotta hover:bg-terracottaDark disabled:opacity-60 text-cream px-6 py-3 text-sm font-medium tracking-wide transition-colors">
+                {status === 'sending' ? '…' : t.newsletter.button}
+              </button>
+            </form>
+            {status === 'success'   && <p className="mt-4 text-sm text-sage" style={{ color: '#7A8C6C' }}>✓ {t.newsletter.thanks}</p>}
+            {status === 'duplicate' && <p className="mt-4 text-sm text-espresso/70">{t.newsletter.duplicate}</p>}
+            {status === 'error'     && <p className="mt-4 text-sm text-terracottaDark">{t.newsletter.error}</p>}
+          </div>
+        </section>
+      );
+    }
+
+    function VisitCTA() {
+      const { t } = useApp();
+      return (
+        <section className="py-24 md:py-28 bg-blush/25">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 grid md:grid-cols-2 gap-10 items-center">
+            <div>
+              <Eyebrow gold>{t.visit.eyebrow}</Eyebrow>
+              <h2 className="font-display text-4xl md:text-5xl mt-4 text-espresso leading-[1.08]">{t.visit.title}</h2>
+              <div className="mt-8 grid sm:grid-cols-2 gap-8">
+                <div>
+                  <div className="text-xs tracking-widest uppercase text-terracotta mb-2">{t.visit.addressTitle}</div>
+                  <div className="text-espresso">{ADDRESS}</div>
+                  <div className="text-xs tracking-widest uppercase text-terracotta mt-5 mb-2">{t.visit.phoneTitle}</div>
+                  <a href={PHONE_LINK} className="text-espresso hover:text-terracotta">{PHONE_DISPLAY}</a>
+                </div>
+                <div>
+                  <div className="text-xs tracking-widest uppercase text-terracotta mb-2">{t.visit.hoursTitle}</div>
+                  <ul className="text-sm space-y-1">
+                    {t.days.map((d, i) => (
+                      <li key={i} className="flex justify-between gap-4">
+                        <span className="text-espresso/70">{d}</span>
+                        <span className="text-espresso">{openingHours[i] || t.closed}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="mt-8"><BookButton>{t.visit.cta}</BookButton></div>
+            </div>
+            <div className="h-80 md:h-[420px] overflow-hidden card-shadow">
+              <iframe title="Kart" src={MAP_EMBED} className="w-full h-full" style={{ border: 0 }} loading="lazy"></iframe>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function HomePage() {
+      return (
+        <>
+          <Hero />
+          <TrustStrip />
+          <Intro />
+          <Products />
+          <SignatureCards />
+          <WhyUs />
+          <Gallery />
+          <Testimonials />
+          <Newsletter />
+          <VisitCTA />
+        </>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * About
+     * --------------------------------------------------------- */
+    function AboutPage() {
+      const { t } = useApp();
+      return (
+        <>
+          <section className="pt-20 pb-12 md:pt-28">
+            <div className="max-w-7xl mx-auto px-6 lg:px-10 grid md:grid-cols-2 gap-14 items-center">
+              <div>
+                <Eyebrow>{t.about.eyebrow}</Eyebrow>
+                <h1 className="font-display text-5xl md:text-6xl mt-4 leading-[1.04] text-espresso">{t.about.title}</h1>
+                <p className="mt-6 font-display text-2xl italic text-terracotta leading-snug">{t.about.lead}</p>
+                <div className="mt-6 space-y-4 text-espresso/80 leading-relaxed">
+                  <p>{t.about.p1}</p>
+                  <p>{t.about.p2}</p>
+                  <p>{t.about.p3}</p>
+                </div>
+              </div>
+              <div className="relative">
+                <div className="aspect-[4/5] overflow-hidden">
+                  <img src="https://images.unsplash.com/photo-1580618672591-eb180b1a973f?auto=format&fit=crop&w=1000&q=80" alt="Nida" className="w-full h-full object-cover" />
+                </div>
+                <div className="absolute -bottom-5 -left-4 bg-champagne text-espresso px-6 py-4">
+                  <div className="font-display text-xl italic">Kirkegata 46</div>
+                  <div className="text-xs tracking-widest uppercase">Lillehammer</div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section className="py-16 md:py-24">
+            <div className="max-w-7xl mx-auto px-6 lg:px-10">
+              <SectionHead eyebrow={t.about.valuesTitle} title="" />
+              <div className="grid md:grid-cols-3 gap-8 -mt-6">
+                {t.about.values.map((v, i) => (
+                  <div key={i} className="bg-ivory card-shadow p-8">
+                    <div className="font-display text-4xl text-champagne italic">{i + 1}</div>
+                    <h3 className="font-display text-2xl text-espresso mt-2">{v.t}</h3>
+                    <p className="mt-2 text-espresso/70 leading-relaxed">{v.d}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+          <CtaBanner />
+        </>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Services
+     * --------------------------------------------------------- */
+    function ServiceCard({ s, idx }) {
+      const { t, lang } = useApp();
+      const sp = t.servicesPage;
+      const includesLabel = s.includesLabelKey ? t[s.includesLabelKey] : sp.includesLabel;
+      return (
+        <article className={`bg-ivory card-shadow p-8 md:p-12 ${s.featured ? 'ring-1 ring-champagne/40' : ''}`}>
+          <div className="flex items-start gap-4 flex-wrap">
+            <span className="font-display text-3xl italic text-champagne leading-none">{String(idx + 1).padStart(2, '0')}</span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-3 flex-wrap mb-1">
+                <h2 className="font-display text-3xl md:text-4xl text-espresso">{s.name[lang]}</h2>
+                {s.tag && <span className="text-[10px] tracking-widest uppercase bg-champagne/30 text-terracottaDark px-2.5 py-1">{s.tag[lang]}</span>}
+              </div>
+              <div className="font-display italic text-terracotta mt-1">{s.sub[lang]}</div>
+              <p className="mt-4 text-espresso/75 leading-relaxed">{s.desc[lang]}</p>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8 mt-8 pt-8 border-t border-line">
+            {s.includes && (
+              <div>
+                <div className="text-xs tracking-widest uppercase text-terracotta mb-3">{includesLabel}</div>
+                <ul className="space-y-2 text-sm">
+                  {s.includes[lang].map((it, i) => (
+                    <li key={i} className="flex gap-3 text-espresso/80"><span className="text-champagne mt-0.5">✦</span><span>{it}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {s.process && (
+              <div className={s.includes ? '' : 'md:col-span-2'}>
+                <div className="text-xs tracking-widest uppercase text-terracotta mb-3">{sp.processLabel}</div>
+                <ol className="space-y-2 text-sm">
+                  {s.process[lang].map((p, i) => (
+                    <li key={i} className="flex gap-3 text-espresso/80"><span className="font-display text-champagne italic w-5 flex-shrink-0">{i + 1}.</span><span>{p}</span></li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+
+          {s.products && (
+            <div className="mt-7 pt-7 border-t border-line">
+              <div className="text-xs tracking-widest uppercase text-terracotta mb-3">{sp.productsLabel}</div>
+              <div className="flex flex-wrap gap-2">
+                {s.products.map((p, i) => (
+                  <span key={i} className="text-xs px-3 py-1.5 bg-shell border border-line text-espresso/80">{p}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-8 pt-6 border-t border-line flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+              <div>
+                <div className="text-[10px] tracking-widest uppercase text-taupe">{sp.durationLabel}</div>
+                <div className="font-display text-xl text-espresso mt-0.5">{s.time[lang]}</div>
+              </div>
+              <div>
+                <div className="text-[10px] tracking-widest uppercase text-taupe">{sp.priceLabel}</div>
+                <div className="font-display text-xl text-espresso mt-0.5">{s.price[lang]}</div>
+              </div>
+            </div>
+            <BookButton>{sp.bookLabel}</BookButton>
+          </div>
+        </article>
+      );
+    }
+
+    function ServicesPage() {
+      const { t, lang } = useApp();
+      const sp = t.servicesPage;
+      return (
+        <>
+          <section className="pt-20 pb-12 md:pt-28">
+            <div className="max-w-7xl mx-auto px-6 lg:px-10">
+              <Eyebrow>{sp.eyebrow}</Eyebrow>
+              <h1 className="font-display text-5xl md:text-6xl mt-4 leading-[1.04] text-espresso">{sp.title}</h1>
+              <p className="mt-6 text-espresso/70 max-w-2xl leading-relaxed">{sp.sub}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs tracking-widest uppercase text-champagne">
+                <span>Davines OI</span><span className="text-line">·</span>
+                <span>Heart of Glass</span><span className="text-line">·</span>
+                <span>K18</span>
+              </div>
+            </div>
+          </section>
+          <section className="pb-12">
+            <div className="max-w-5xl mx-auto px-6 lg:px-10 space-y-8">
+              {luxuryServices.map((s, idx) => <ServiceCard key={idx} s={s} idx={idx} />)}
+
+              <article className="bg-espresso text-cream p-8 md:p-12">
+                <div className="text-xs tracking-widest uppercase text-champagne">{sp.addOnsKicker}</div>
+                <h2 className="font-display text-3xl md:text-4xl mt-2">{sp.addOnsTitle}</h2>
+                <div className="w-10 h-px bg-champagne mt-4 mb-6" />
+                <div className="grid sm:grid-cols-2 gap-x-12 gap-y-1">
+                  {addOnServices.map((a, i) => (
+                    <div key={i} className="flex items-baseline gap-4 py-3 border-b border-cream/15 last:border-0">
+                      <span className="text-cream/90">{a.name[lang]}</span>
+                      <span className="flex-1 border-b border-dotted border-cream/20 translate-y-[-3px]" />
+                      <span className="font-display text-lg text-champagne">{a.price}</span>
+                    </div>
+                  ))}
+                </div>
+              </article>
+
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pt-6">
+                <p className="text-sm text-taupe italic max-w-xl">{sp.note}</p>
+                <BookButton>{sp.consultCta}</BookButton>
+              </div>
+            </div>
+          </section>
+        </>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Booking — custom form, writes to Supabase
+     * --------------------------------------------------------- */
+    function BookingForm() {
+      const { t, lang } = useApp();
+      const bp = t.bookingPage;
+      const [form, setForm] = useState({
+        name: '', email: '', phone: '',
+        service: '', date: '', time: '', notes: '',
+      });
+      const [status, setStatus] = useState('idle'); // idle | sending | success | error
+      const upd = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        if (!sb) { setStatus('error'); return; }
+        setStatus('sending');
+        const { error } = await sb.from('bookings').insert({
+          name: form.name,
+          email: form.email,
+          phone: form.phone || null,
+          service_name: form.service,
+          preferred_date: form.date || null,
+          preferred_time: form.time || null,
+          notes: form.notes || null,
+          lang,
+        });
+        if (error) setStatus('error');
+        else setStatus('success');
+      };
+
+      if (status === 'success') {
+        return (
+          <div className="bg-ivory card-shadow p-10 md:p-14 text-center">
+            <div className="text-champagne text-3xl">✓</div>
+            <h3 className="font-display text-2xl md:text-3xl text-espresso mt-3">{bp.success}</h3>
+          </div>
+        );
+      }
+
+      return (
+        <form onSubmit={onSubmit} className="bg-ivory card-shadow p-8 md:p-12">
+          <h3 className="font-display text-2xl md:text-3xl text-espresso">{bp.formTitle}</h3>
+          <div className="w-10 h-px bg-champagne mt-3 mb-7" />
+
+          <div className="grid sm:grid-cols-2 gap-5">
+            <Field label={bp.name} required={bp.required}>
+              <input required value={form.name} onChange={(e) => upd('name', e.target.value)} className={fieldClasses} />
+            </Field>
+            <Field label={bp.email} required={bp.required}>
+              <input type="email" required value={form.email} onChange={(e) => upd('email', e.target.value)} className={fieldClasses} />
+            </Field>
+            <Field label={bp.phone} optional={bp.optional}>
+              <input type="tel" value={form.phone} onChange={(e) => upd('phone', e.target.value)} className={fieldClasses} />
+            </Field>
+            <Field label={bp.service} required={bp.required}>
+              <select required value={form.service} onChange={(e) => upd('service', e.target.value)} className={fieldClasses}>
+                <option value="">{bp.selectService}</option>
+                {luxuryServices.map((s, i) => (
+                  <option key={i} value={s.name[lang]}>{s.name[lang]} · {s.price[lang]}</option>
+                ))}
+                <option value={bp.consultOption}>{bp.consultOption}</option>
+              </select>
+            </Field>
+            <Field label={bp.date} optional={bp.optional}>
+              <input type="date" value={form.date} onChange={(e) => upd('date', e.target.value)} className={fieldClasses} />
+            </Field>
+            <Field label={bp.time} optional={bp.optional}>
+              <select value={form.time} onChange={(e) => upd('time', e.target.value)} className={fieldClasses}>
+                <option value="">{bp.timeAny}</option>
+                <option value="morning">{bp.timeMorning}</option>
+                <option value="afternoon">{bp.timeAfternoon}</option>
+                <option value="evening">{bp.timeEvening}</option>
+              </select>
+            </Field>
+          </div>
+
+          <div className="mt-5">
+            <Field label={bp.notes} optional={bp.optional}>
+              <textarea rows="4" value={form.notes} onChange={(e) => upd('notes', e.target.value)} className={fieldClasses + ' resize-none'} />
+            </Field>
+          </div>
+
+          <div className="mt-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <p className="text-sm text-taupe">{bp.phoneNote} <a href={PHONE_LINK} className="text-terracotta border-b border-terracotta">{PHONE_DISPLAY}</a></p>
+            <PrimaryButton type="submit" disabled={status === 'sending'}>
+              {status === 'sending' ? bp.sending : bp.send}
+            </PrimaryButton>
+          </div>
+
+          {status === 'error' && (
+            <p className="mt-4 text-sm text-terracottaDark">
+              {bp.errorPrefix} <a href={PHONE_LINK} className="border-b border-terracottaDark">{PHONE_DISPLAY}</a>
+            </p>
+          )}
+        </form>
+      );
+    }
+
+    function BookingPage() {
+      const { t } = useApp();
+      const bp = t.bookingPage;
+      return (
+        <>
+          <section className="pt-20 pb-12 md:pt-28">
+            <div className="max-w-3xl mx-auto px-6 text-center">
+              <div className="flex justify-center"><Eyebrow gold>{bp.eyebrow}</Eyebrow></div>
+              <h1 className="font-display text-5xl md:text-6xl mt-4 leading-[1.04] text-espresso">{bp.title}</h1>
+              <p className="mt-6 text-espresso/70 leading-relaxed">{bp.lead}</p>
+            </div>
+          </section>
+
+          <section className="pb-12">
+            <div className="max-w-5xl mx-auto px-6 lg:px-10 grid md:grid-cols-3 gap-6">
+              {bp.steps.map((s, i) => (
+                <div key={i} className="bg-ivory card-shadow p-8 text-center">
+                  <div className="font-display text-4xl text-champagne italic">{s.n}</div>
+                  <h3 className="font-display text-2xl text-espresso mt-2">{s.t}</h3>
+                  <p className="mt-2 text-sm text-espresso/70 leading-relaxed">{s.d}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="pb-16">
+            <div className="max-w-5xl mx-auto px-6 lg:px-10">
+              <BookingForm />
+            </div>
+          </section>
+
+          <section className="pb-24">
+            <div className="max-w-5xl mx-auto px-6 lg:px-10 grid md:grid-cols-2 gap-8">
+              <div className="bg-ivory card-shadow p-8">
+                <h3 className="font-display text-2xl text-espresso">{bp.goodToKnow}</h3>
+                <div className="w-10 h-px bg-champagne my-4" />
+                <ul className="space-y-4">
+                  {bp.gtk.map((g, i) => (
+                    <li key={i} className="flex gap-3 text-sm text-espresso/75 leading-relaxed">
+                      <span className="text-champagne mt-0.5">✦</span><span>{g}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="bg-ivory card-shadow p-8">
+                <h3 className="font-display text-2xl text-espresso">{bp.hoursTitle}</h3>
+                <div className="w-10 h-px bg-champagne my-4" />
+                <ul className="text-sm space-y-2">
+                  {t.days.map((d, i) => (
+                    <li key={i} className="flex justify-between gap-4 border-b border-line last:border-0 pb-2">
+                      <span className="text-espresso/70">{d}</span>
+                      <span className={openingHours[i] ? 'text-espresso' : 'text-taupe'}>{openingHours[i] || t.closed}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        </>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Contact — writes to Supabase
+     * --------------------------------------------------------- */
+    function ContactPage() {
+      const { t, lang } = useApp();
+      const [form, setForm] = useState({ name: '', email: '', message: '' });
+      const [status, setStatus] = useState('idle');
+      const upd = (k, v) => setForm(prev => ({ ...prev, [k]: v }));
+
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        if (!sb) { setStatus('error'); return; }
+        setStatus('sending');
+        const { error } = await sb.from('contact_messages').insert({
+          name: form.name, email: form.email, message: form.message, lang,
+        });
+        if (error) setStatus('error');
+        else {
+          setStatus('success');
+          setForm({ name: '', email: '', message: '' });
+        }
+      };
+
+      return (
+        <section className="pt-20 pb-24 md:pt-28">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10">
+            <div className="grid md:grid-cols-12 gap-12">
+              <div className="md:col-span-5">
+                <Eyebrow>{t.contact.eyebrow}</Eyebrow>
+                <h1 className="font-display text-5xl md:text-6xl mt-4 leading-[1.04] text-espresso">{t.contact.title}</h1>
+                <p className="mt-6 text-espresso/75 leading-relaxed">{t.contact.lead}</p>
+
+                <div className="mt-10 space-y-7 border-t border-line pt-8">
+                  <div>
+                    <div className="text-xs tracking-widest uppercase text-terracotta mb-1.5">{t.contact.findUs}</div>
+                    <div className="text-espresso">{ADDRESS}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs tracking-widest uppercase text-terracotta mb-1.5">Telefon</div>
+                    <a href={PHONE_LINK} className="text-espresso hover:text-terracotta">{PHONE_DISPLAY}</a>
+                  </div>
+                  <div>
+                    <div className="text-xs tracking-widest uppercase text-terracotta mb-1.5">E-post</div>
+                    <a href={'mailto:' + EMAIL} className="text-espresso hover:text-terracotta">{EMAIL}</a>
+                  </div>
+                  <div>
+                    <div className="text-xs tracking-widest uppercase text-terracotta mb-1.5">{t.contact.hoursTitle}</div>
+                    <ul className="text-sm space-y-1 mt-1">
+                      {t.days.map((d, i) => (
+                        <li key={i} className="flex justify-between gap-6 max-w-xs">
+                          <span className="text-espresso/70">{d}</span>
+                          <span className={openingHours[i] ? 'text-espresso' : 'text-taupe'}>{openingHours[i] || t.closed}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="flex gap-3 pt-1">
+                    <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram"
+                       className="w-10 h-10 flex items-center justify-center border border-line hover:border-terracotta hover:text-terracotta text-espresso transition-colors">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" /></svg>
+                    </a>
+                    <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Facebook"
+                       className="w-10 h-10 flex items-center justify-center border border-line hover:border-terracotta hover:text-terracotta text-espresso transition-colors">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13 22v-8h3l1-4h-4V7.5C13 6.6 13.4 6 14.7 6H17V2.5C16.6 2.4 15.3 2.3 14 2.3 11.3 2.3 9.5 4 9.5 7v3H6.5v4h3v8H13z" /></svg>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="md:col-span-7">
+                <form onSubmit={onSubmit} className="bg-ivory card-shadow p-8 md:p-10 space-y-5">
+                  <div className="grid sm:grid-cols-2 gap-5">
+                    <Field label={t.contact.name}>
+                      <input required value={form.name} onChange={(e) => upd('name', e.target.value)} className={fieldClasses} />
+                    </Field>
+                    <Field label={t.contact.email}>
+                      <input type="email" required value={form.email} onChange={(e) => upd('email', e.target.value)} className={fieldClasses} />
+                    </Field>
+                  </div>
+                  <Field label={t.contact.message}>
+                    <textarea rows="6" required value={form.message} onChange={(e) => upd('message', e.target.value)} className={fieldClasses + ' resize-none'} />
+                  </Field>
+                  <PrimaryButton type="submit" disabled={status === 'sending'}>
+                    {status === 'sending' ? t.contact.sending : t.contact.send}
+                  </PrimaryButton>
+                  {status === 'success' && <div className="text-sm" style={{ color: '#7A8C6C' }}>✓ {t.contact.thanks}</div>}
+                  {status === 'error'   && <div className="text-sm text-terracottaDark">{t.contact.error}</div>}
+                </form>
+                <div className="mt-8 h-72 overflow-hidden card-shadow">
+                  <iframe title="Kart" src={MAP_EMBED} className="w-full h-full" style={{ border: 0 }} loading="lazy"></iframe>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Shared CTA banner
+     * --------------------------------------------------------- */
+    function CtaBanner() {
+      const { t } = useApp();
+      return (
+        <section className="py-20 bg-shell border-t border-line">
+          <div className="max-w-3xl mx-auto px-6 text-center">
+            <h2 className="font-display text-3xl md:text-4xl text-espresso">{t.hero.title.replace('\n', ' ')}</h2>
+            <div className="mt-6 flex justify-center"><BookButton>{t.footer.book}</BookButton></div>
+          </div>
+        </section>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Footer
+     * --------------------------------------------------------- */
+    function Footer() {
+      const { t, nav } = useApp();
+      return (
+        <footer className="bg-espresso text-cream/80 pt-16 pb-10">
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 grid md:grid-cols-12 gap-10">
+            <div className="md:col-span-5">
+              <Logo className="h-12" dark />
+              <p className="mt-5 font-display text-xl italic text-cream/90">{t.footer.tagline}</p>
+              <p className="mt-1 text-xs tracking-widest uppercase text-champagne">{t.footer.subtagline}</p>
+              <button onClick={() => nav('booking')}
+                 className="mt-6 inline-flex items-center gap-2 bg-champagne hover:bg-cream text-espresso px-6 py-3 text-sm font-medium transition-colors">
+                {t.footer.book} <span aria-hidden>→</span>
+              </button>
+            </div>
+            <div className="md:col-span-3">
+              <div className="text-xs tracking-widest uppercase text-champagne mb-4">{t.footer.pages}</div>
+              <ul className="space-y-2 text-sm">
+                <li><button onClick={() => nav('home')} className="hover:text-champagne">{t.nav.home}</button></li>
+                <li><button onClick={() => nav('about')} className="hover:text-champagne">{t.nav.about}</button></li>
+                <li><button onClick={() => nav('services')} className="hover:text-champagne">{t.nav.services}</button></li>
+                <li><button onClick={() => nav('booking')} className="hover:text-champagne">{t.nav.booking}</button></li>
+                <li><button onClick={() => nav('contact')} className="hover:text-champagne">{t.nav.contact}</button></li>
+              </ul>
+            </div>
+            <div className="md:col-span-2">
+              <div className="text-xs tracking-widest uppercase text-champagne mb-4">{t.footer.visitUs}</div>
+              <div className="text-sm space-y-1 text-cream/75">
+                <div>Kirkegata 46</div>
+                <div>2609 Lillehammer</div>
+                <a href={PHONE_LINK} className="block hover:text-champagne mt-2">{PHONE_DISPLAY}</a>
+                <a href={'mailto:' + EMAIL} className="block hover:text-champagne">{EMAIL}</a>
+              </div>
+            </div>
+            <div className="md:col-span-2">
+              <div className="text-xs tracking-widest uppercase text-champagne mb-4">{t.footer.follow}</div>
+              <div className="flex gap-3">
+                <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="text-cream/75 hover:text-champagne">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" /></svg>
+                </a>
+                <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="text-cream/75 hover:text-champagne">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M13 22v-8h3l1-4h-4V7.5C13 6.6 13.4 6 14.7 6H17V2.5C16.6 2.4 15.3 2.3 14 2.3 11.3 2.3 9.5 4 9.5 7v3H6.5v4h3v8H13z" /></svg>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div className="max-w-7xl mx-auto px-6 lg:px-10 mt-14 pt-6 border-t border-cream/15 flex flex-col md:flex-row justify-between gap-3 text-xs text-cream/50">
+            <div>{t.footer.rights}</div>
+            <div>Kirkegata 46 · Lillehammer · Norge</div>
+          </div>
+        </footer>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * App
+     * --------------------------------------------------------- */
+    function Router() {
+      const { page } = useApp();
+      switch (page) {
+        case 'home': return <HomePage />;
+        case 'about': return <AboutPage />;
+        case 'services': return <ServicesPage />;
+        case 'booking': return <BookingPage />;
+        case 'contact': return <ContactPage />;
+        default: return <HomePage />;
+      }
+    }
+
+    function App() {
+      return (
+        <AppProvider>
+          <Nav />
+          <main className="min-h-screen">
+            <Router />
+          </main>
+          <Footer />
+        </AppProvider>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
