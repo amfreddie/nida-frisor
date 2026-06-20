@@ -264,7 +264,41 @@
           signIn: 'Logg inn', signingIn: 'Logger inn…',
           signInError: 'Feil e-post eller passord.',
           signOut: 'Logg ut',
-          tabs: { bookings: 'Bestillinger', messages: 'Meldinger', newsletter: 'Nyhetsbrev', gallery: 'Galleri' },
+          tabs: { bookings: 'Bestillinger', messages: 'Meldinger', newsletter: 'Nyhetsbrev', gallery: 'Galleri', services: 'Tjenester' },
+          services: {
+            title: 'Tjenester',
+            addService: 'Legg til ny tjeneste',
+            addAddOn: 'Legg til tillegg',
+            editService: 'Rediger tjeneste',
+            newService: 'Ny tjeneste',
+            mainServices: 'Hovedtjenester',
+            addOns: 'Tillegg (Add-ons)',
+            sortOrder: 'Rekkefølge',
+            nameLabel: 'Navn',
+            subLabel: 'Undertittel',
+            descLabel: 'Beskrivelse',
+            includesLabelHeading: 'Inkluderer (én linje per punkt)',
+            includesLabelType: 'Etikett over inkluderer',
+            includesDefault: 'Inkluderer (standard)',
+            includesPerfectFor: 'Perfekt for',
+            includesPerfectAfter: 'Perfekt etter',
+            includesEffect: 'Effekt',
+            processLabel: 'Arbeidsprosess (én linje per steg)',
+            productsLabel: 'Produkter (én linje per produkt)',
+            timeLabel: 'Tidsbruk',
+            priceLabel: 'Pris',
+            featured: 'Fremhevet (signaturkort)',
+            tagLabel: 'Merkelapp (valgfri)',
+            save: 'Lagre',
+            saving: 'Lagrer…',
+            cancel: 'Avbinde',
+            saved: 'Lagret',
+            errorSaving: 'Kunne ikke lagre.',
+            confirmDeleteService: 'Slett denne tjenesten?',
+            servicesEmpty: 'Ingen tjenester ennå. Legg til den første.',
+            addOnsEmpty: 'Ingen tillegg ennå. Legg til det første.',
+            language: 'Språk',
+          },
           status: { pending: 'Avventer', confirmed: 'Bekreftet', completed: 'Fullført', cancelled: 'Avlyst' },
           filterAll: 'Alle',
           bookingsEmpty: 'Ingen bestillinger ennå.',
@@ -448,7 +482,41 @@
           signIn: 'Sign in', signingIn: 'Signing in…',
           signInError: 'Incorrect email or password.',
           signOut: 'Sign out',
-          tabs: { bookings: 'Bookings', messages: 'Messages', newsletter: 'Newsletter', gallery: 'Gallery' },
+          tabs: { bookings: 'Bookings', messages: 'Messages', newsletter: 'Newsletter', gallery: 'Gallery', services: 'Services' },
+          services: {
+            title: 'Services',
+            addService: 'Add new service',
+            addAddOn: 'Add add-on',
+            editService: 'Edit service',
+            newService: 'New service',
+            mainServices: 'Main services',
+            addOns: 'Add-ons',
+            sortOrder: 'Sort order',
+            nameLabel: 'Name',
+            subLabel: 'Subtitle',
+            descLabel: 'Description',
+            includesLabelHeading: 'Includes (one item per line)',
+            includesLabelType: 'Label above includes',
+            includesDefault: 'Includes (default)',
+            includesPerfectFor: 'Perfect for',
+            includesPerfectAfter: 'Perfect after',
+            includesEffect: 'Effect',
+            processLabel: 'Process (one step per line)',
+            productsLabel: 'Products (one product per line)',
+            timeLabel: 'Duration',
+            priceLabel: 'Price',
+            featured: 'Featured (signature card)',
+            tagLabel: 'Tag (optional)',
+            save: 'Save',
+            saving: 'Saving…',
+            cancel: 'Cancel',
+            saved: 'Saved',
+            errorSaving: 'Could not save.',
+            confirmDeleteService: 'Delete this service?',
+            servicesEmpty: 'No services yet. Add the first one.',
+            addOnsEmpty: 'No add-ons yet. Add the first one.',
+            language: 'Language',
+          },
           status: { pending: 'Pending', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' },
           filterAll: 'All',
           bookingsEmpty: 'No bookings yet.',
@@ -474,7 +542,7 @@
      * --------------------------------------------------------- */
     const openingHours = ['09:00–17:00', '09:00–17:00', '09:00–17:00', '09:00–19:00', '09:00–17:00', '10:00–14:00', null];
 
-    const luxuryServices = [
+    const fallbackServices = [
       {
         name: { no: 'Nida Signature Blond Experience', en: 'Nida Signature Blond Experience' },
         sub:  { no: 'Eksklusiv blondebehandling', en: 'Exclusive blonde treatment' },
@@ -605,7 +673,7 @@
       },
     ];
 
-    const addOnServices = [
+    const fallbackAddOns = [
       { name: { no: 'K18 Upgrade', en: 'K18 Upgrade' }, price: '450 kr' },
       { name: { no: 'Glossing', en: 'Glossing' }, price: '490 kr' },
       { name: { no: 'Ekstra toning', en: 'Extra toning' }, price: '450 kr' },
@@ -626,6 +694,38 @@
     const testimonials_unused = []; // (kept for clarity — items live inside T.[lang].testimonials)
 
     /* -----------------------------------------------------------
+     * Normalizers — convert Supabase rows to UI shape
+     * --------------------------------------------------------- */
+    function normalizeService(row) {
+      const hasIncludes = (row.includes_no && row.includes_no.length) || (row.includes_en && row.includes_en.length);
+      const hasProcess  = (row.process_no  && row.process_no.length)  || (row.process_en  && row.process_en.length);
+      return {
+        id: row.id,
+        name: { no: row.name_no || '', en: row.name_en || '' },
+        sub:  { no: row.sub_no  || '', en: row.sub_en  || '' },
+        desc: { no: row.desc_no || '', en: row.desc_en || '' },
+        includes: hasIncludes ? { no: row.includes_no || [], en: row.includes_en || [] } : null,
+        process:  hasProcess  ? { no: row.process_no  || [], en: row.process_en  || [] } : null,
+        products: row.products || [],
+        time:  { no: row.time_no  || '', en: row.time_en  || '' },
+        price: { no: row.price_no || '', en: row.price_en || '' },
+        featured: !!row.featured,
+        tag: row.tag_no ? { no: row.tag_no, en: row.tag_en || row.tag_no } : null,
+        includesLabelKey: row.includes_label_key || null,
+        sortOrder: row.sort_order || 0,
+      };
+    }
+
+    function normalizeAddOn(row) {
+      return {
+        id: row.id,
+        name: { no: row.name_no || '', en: row.name_en || '' },
+        price: row.price || '',
+        sortOrder: row.sort_order || 0,
+      };
+    }
+
+    /* -----------------------------------------------------------
      * Context
      * --------------------------------------------------------- */
     const AppCtx = createContext(null);
@@ -634,10 +734,31 @@
     function AppProvider({ children }) {
       const [page, setPage] = useState('home');
       const [lang, setLang] = useState('no');
+      const [services, setServices] = useState(fallbackServices);
+      const [addOns, setAddOns] = useState(fallbackAddOns);
       const t = T[lang];
+
+      const refreshServices = async () => {
+        if (!sb) return;
+        const [svcRes, addRes] = await Promise.all([
+          sb.from('services').select('*').order('sort_order', { ascending: true }),
+          sb.from('add_ons').select('*').order('sort_order', { ascending: true }),
+        ]);
+        if (!svcRes.error && svcRes.data && svcRes.data.length > 0) {
+          setServices(svcRes.data.map(normalizeService));
+        }
+        if (!addRes.error && addRes.data && addRes.data.length > 0) {
+          setAddOns(addRes.data.map(normalizeAddOn));
+        }
+      };
+
+      useEffect(() => { refreshServices(); }, []);
+
       const nav = (p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
       return (
-        <AppCtx.Provider value={{ page, nav, lang, setLang, t }}>{children}</AppCtx.Provider>
+        <AppCtx.Provider value={{ page, nav, lang, setLang, t, services, addOns, refreshServices }}>
+          {children}
+        </AppCtx.Provider>
       );
     }
 
@@ -874,8 +995,8 @@
     }
 
     function SignatureCards() {
-      const { t, lang, nav } = useApp();
-      const featured = luxuryServices.slice(0, 3);
+      const { t, lang, nav, services } = useApp();
+      const featured = services.slice(0, 3);
       return (
         <section className="py-24 md:py-32">
           <div className="max-w-7xl mx-auto px-6 lg:px-10">
@@ -1248,7 +1369,7 @@
     }
 
     function ServicesPage() {
-      const { t, lang } = useApp();
+      const { t, lang, services, addOns } = useApp();
       const sp = t.servicesPage;
       return (
         <>
@@ -1266,15 +1387,15 @@
           </section>
           <section className="pb-12">
             <div className="max-w-5xl mx-auto px-6 lg:px-10 space-y-8">
-              {luxuryServices.map((s, idx) => <ServiceCard key={idx} s={s} idx={idx} />)}
+              {services.map((s, idx) => <ServiceCard key={s.id || idx} s={s} idx={idx} />)}
 
               <article className="bg-espresso text-cream p-8 md:p-12">
                 <div className="text-xs tracking-widest uppercase text-champagne">{sp.addOnsKicker}</div>
                 <h2 className="font-display text-3xl md:text-4xl mt-2">{sp.addOnsTitle}</h2>
                 <div className="w-10 h-px bg-champagne mt-4 mb-6" />
                 <div className="grid sm:grid-cols-2 gap-x-12 gap-y-1">
-                  {addOnServices.map((a, i) => (
-                    <div key={i} className="flex items-baseline gap-4 py-3 border-b border-cream/15 last:border-0">
+                  {addOns.map((a, i) => (
+                    <div key={a.id || i} className="flex items-baseline gap-4 py-3 border-b border-cream/15 last:border-0">
                       <span className="text-cream/90">{a.name[lang]}</span>
                       <span className="flex-1 border-b border-dotted border-cream/20 translate-y-[-3px]" />
                       <span className="font-display text-lg text-champagne">{a.price}</span>
@@ -1297,7 +1418,7 @@
      * Booking — custom form, writes to Supabase
      * --------------------------------------------------------- */
     function BookingForm() {
-      const { t, lang } = useApp();
+      const { t, lang, services } = useApp();
       const bp = t.bookingPage;
       const [form, setForm] = useState({
         name: '', email: '', phone: '',
@@ -1351,8 +1472,8 @@
             <Field label={bp.service} required={bp.required}>
               <select required value={form.service} onChange={(e) => upd('service', e.target.value)} className={fieldClasses}>
                 <option value="">{bp.selectService}</option>
-                {luxuryServices.map((s, i) => (
-                  <option key={i} value={s.name[lang]}>{s.name[lang]} · {s.price[lang]}</option>
+                {services.map((s, i) => (
+                  <option key={s.id || i} value={s.name[lang]}>{s.name[lang]} · {s.price[lang]}</option>
                 ))}
                 <option value={bp.consultOption}>{bp.consultOption}</option>
               </select>
@@ -1697,6 +1818,7 @@
         { id: 'messages',   label: t.admin.tabs.messages },
         { id: 'newsletter', label: t.admin.tabs.newsletter },
         { id: 'gallery',    label: t.admin.tabs.gallery },
+        { id: 'services',   label: t.admin.tabs.services },
       ];
 
       return (
@@ -1725,6 +1847,7 @@
           {tab === 'messages'   && <AdminMessages />}
           {tab === 'newsletter' && <AdminNewsletter />}
           {tab === 'gallery'    && <AdminGallery />}
+          {tab === 'services'   && <AdminServices />}
         </section>
       );
     }
@@ -1985,6 +2108,346 @@
             </div>
           )}
         </div>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Admin — Services & Add-ons management
+     * --------------------------------------------------------- */
+    function AdminServices() {
+      const { t, lang, services, addOns, refreshServices } = useApp();
+      const [editingService, setEditingService] = useState(null);
+      const [editingAddOn, setEditingAddOn] = useState(null);
+      const ts = t.admin.services;
+
+      const removeService = async (id) => {
+        if (!window.confirm(ts.confirmDeleteService)) return;
+        await sb.from('services').delete().eq('id', id);
+        await refreshServices();
+      };
+      const removeAddOn = async (id) => {
+        if (!window.confirm(t.admin.confirmDelete)) return;
+        await sb.from('add_ons').delete().eq('id', id);
+        await refreshServices();
+      };
+
+      if (editingService !== null) {
+        return (
+          <ServiceEditForm
+            service={editingService}
+            onSave={async () => { await refreshServices(); setEditingService(null); }}
+            onCancel={() => setEditingService(null)}
+          />
+        );
+      }
+      if (editingAddOn !== null) {
+        return (
+          <AddOnEditForm
+            addOn={editingAddOn}
+            onSave={async () => { await refreshServices(); setEditingAddOn(null); }}
+            onCancel={() => setEditingAddOn(null)}
+          />
+        );
+      }
+
+      return (
+        <div className="space-y-10">
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h3 className="font-display text-2xl text-espresso">{ts.mainServices}</h3>
+              <button onClick={() => setEditingService({})} className="bg-terracotta hover:bg-terracottaDark text-cream px-4 py-2 text-xs tracking-widest uppercase">
+                + {ts.addService}
+              </button>
+            </div>
+            {services.length === 0 ? (
+              <p className="text-espresso/70 italic py-4">{ts.servicesEmpty}</p>
+            ) : (
+              <div className="bg-ivory card-shadow divide-y divide-line">
+                {services.map(s => (
+                  <div key={s.id || s.name.no} className="px-5 py-4 flex flex-wrap items-center gap-4">
+                    <div className="text-[10px] tracking-widest uppercase text-taupe w-10 text-center">{(s.sortOrder ?? '').toString()}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-display text-lg text-espresso">{s.name[lang]}</div>
+                      <div className="text-xs text-taupe mt-0.5">{s.time[lang]} · {s.price[lang]}{s.featured ? ' · ✦' : ''}</div>
+                    </div>
+                    <button onClick={() => setEditingService(s)} className="text-xs tracking-widest uppercase text-terracotta hover:text-terracottaDark">{ts.editService}</button>
+                    {s.id && (
+                      <button onClick={() => removeService(s.id)} className="text-xs tracking-widest uppercase text-taupe hover:text-terracotta">{t.admin.delete}</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h3 className="font-display text-2xl text-espresso">{ts.addOns}</h3>
+              <button onClick={() => setEditingAddOn({})} className="bg-terracotta hover:bg-terracottaDark text-cream px-4 py-2 text-xs tracking-widest uppercase">
+                + {ts.addAddOn}
+              </button>
+            </div>
+            {addOns.length === 0 ? (
+              <p className="text-espresso/70 italic py-4">{ts.addOnsEmpty}</p>
+            ) : (
+              <div className="bg-ivory card-shadow divide-y divide-line">
+                {addOns.map(a => (
+                  <div key={a.id || a.name.no} className="px-5 py-3 flex flex-wrap items-center gap-4">
+                    <div className="text-[10px] tracking-widest uppercase text-taupe w-10 text-center">{(a.sortOrder ?? '').toString()}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm text-espresso">{a.name[lang]}</div>
+                    </div>
+                    <div className="font-display text-lg text-champagne">{a.price}</div>
+                    <button onClick={() => setEditingAddOn(a)} className="text-xs tracking-widest uppercase text-terracotta hover:text-terracottaDark">{ts.editService}</button>
+                    {a.id && (
+                      <button onClick={() => removeAddOn(a.id)} className="text-xs tracking-widest uppercase text-taupe hover:text-terracotta">{t.admin.delete}</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      );
+    }
+
+    function BiField({ label, children }) {
+      return (
+        <div>
+          <div className="text-xs tracking-widest uppercase text-taupe mb-2">{label}</div>
+          {children}
+        </div>
+      );
+    }
+
+    function ServiceEditForm({ service, onSave, onCancel }) {
+      const { t } = useApp();
+      const ts = t.admin.services;
+      const isNew = !service.id;
+
+      const [form, setForm] = useState({
+        sort_order: service.sortOrder ?? 99,
+        featured: !!service.featured,
+        tag_no: service.tag?.no || '',
+        tag_en: service.tag?.en || '',
+        name_no: service.name?.no || '',
+        name_en: service.name?.en || '',
+        sub_no:  service.sub?.no  || '',
+        sub_en:  service.sub?.en  || '',
+        desc_no: service.desc?.no || '',
+        desc_en: service.desc?.en || '',
+        includes_label_key: service.includesLabelKey || '',
+        includes_no: (service.includes?.no || []).join('\n'),
+        includes_en: (service.includes?.en || []).join('\n'),
+        process_no:  (service.process?.no  || []).join('\n'),
+        process_en:  (service.process?.en  || []).join('\n'),
+        products:    (service.products || []).join('\n'),
+        time_no:  service.time?.no  || '',
+        time_en:  service.time?.en  || '',
+        price_no: service.price?.no || '',
+        price_en: service.price?.en || '',
+      });
+      const [saving, setSaving] = useState(false);
+      const [error, setError] = useState('');
+
+      const u = (k, v) => setForm(p => ({ ...p, [k]: v }));
+      const toArr = (s) => s.split('\n').map(x => x.trim()).filter(Boolean);
+
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        setSaving(true); setError('');
+        const payload = {
+          sort_order: parseInt(form.sort_order, 10) || 0,
+          featured: form.featured,
+          tag_no: form.tag_no.trim() || null,
+          tag_en: form.tag_en.trim() || null,
+          name_no: form.name_no.trim(),
+          name_en: form.name_en.trim(),
+          sub_no:  form.sub_no.trim()  || null,
+          sub_en:  form.sub_en.trim()  || null,
+          desc_no: form.desc_no.trim() || null,
+          desc_en: form.desc_en.trim() || null,
+          includes_label_key: form.includes_label_key || null,
+          includes_no: toArr(form.includes_no),
+          includes_en: toArr(form.includes_en),
+          process_no:  toArr(form.process_no),
+          process_en:  toArr(form.process_en),
+          products:    toArr(form.products),
+          time_no:  form.time_no.trim()  || null,
+          time_en:  form.time_en.trim()  || null,
+          price_no: form.price_no.trim() || null,
+          price_en: form.price_en.trim() || null,
+          updated_at: new Date().toISOString(),
+        };
+        const result = isNew
+          ? await sb.from('services').insert(payload)
+          : await sb.from('services').update(payload).eq('id', service.id);
+        setSaving(false);
+        if (result.error) setError(result.error.message || ts.errorSaving);
+        else onSave();
+      };
+
+      const inputCls = 'w-full bg-cream border border-line px-3 py-2 text-sm focus:outline-none focus:border-terracotta';
+      const textCls = inputCls + ' resize-none font-mono text-xs leading-relaxed';
+
+      return (
+        <form onSubmit={onSubmit} className="bg-ivory card-shadow p-6 md:p-10 space-y-7">
+          <div className="flex items-center justify-between gap-3 pb-5 border-b border-line">
+            <h3 className="font-display text-2xl md:text-3xl text-espresso">{isNew ? ts.newService : ts.editService}</h3>
+            <button type="button" onClick={onCancel} className="text-xs tracking-widest uppercase text-taupe hover:text-terracotta">{ts.cancel}</button>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <BiField label={ts.sortOrder}>
+              <input type="number" value={form.sort_order} onChange={(e) => u('sort_order', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.featured}>
+              <label className="flex items-center gap-2 mt-2">
+                <input type="checkbox" checked={form.featured} onChange={(e) => u('featured', e.target.checked)} />
+                <span className="text-sm text-espresso/80">{form.featured ? '✦' : '—'}</span>
+              </label>
+            </BiField>
+            <BiField label={ts.tagLabel + ' (NO)'}>
+              <input value={form.tag_no} onChange={(e) => u('tag_no', e.target.value)} className={inputCls} placeholder="Signaturbehandling" />
+            </BiField>
+            <BiField label={ts.tagLabel + ' (EN)'}>
+              <input value={form.tag_en} onChange={(e) => u('tag_en', e.target.value)} className={inputCls} placeholder="Signature" />
+            </BiField>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <BiField label={ts.nameLabel + ' · Norsk'}>
+              <input required value={form.name_no} onChange={(e) => u('name_no', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.nameLabel + ' · English'}>
+              <input required value={form.name_en} onChange={(e) => u('name_en', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.subLabel + ' · Norsk'}>
+              <input value={form.sub_no} onChange={(e) => u('sub_no', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.subLabel + ' · English'}>
+              <input value={form.sub_en} onChange={(e) => u('sub_en', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.descLabel + ' · Norsk'}>
+              <textarea rows="3" value={form.desc_no} onChange={(e) => u('desc_no', e.target.value)} className={inputCls + ' resize-none'} />
+            </BiField>
+            <BiField label={ts.descLabel + ' · English'}>
+              <textarea rows="3" value={form.desc_en} onChange={(e) => u('desc_en', e.target.value)} className={inputCls + ' resize-none'} />
+            </BiField>
+          </div>
+
+          <BiField label={ts.includesLabelType}>
+            <select value={form.includes_label_key} onChange={(e) => u('includes_label_key', e.target.value)} className={inputCls}>
+              <option value="">{ts.includesDefault}</option>
+              <option value="perfectFor">{ts.includesPerfectFor}</option>
+              <option value="perfectAfter">{ts.includesPerfectAfter}</option>
+              <option value="effect">{ts.includesEffect}</option>
+            </select>
+          </BiField>
+
+          <div className="grid md:grid-cols-2 gap-4">
+            <BiField label={ts.includesLabelHeading + ' · Norsk'}>
+              <textarea rows="6" value={form.includes_no} onChange={(e) => u('includes_no', e.target.value)} className={textCls} placeholder="Personlig konsultasjon&#10;Glossing & toning&#10;..." />
+            </BiField>
+            <BiField label={ts.includesLabelHeading + ' · English'}>
+              <textarea rows="6" value={form.includes_en} onChange={(e) => u('includes_en', e.target.value)} className={textCls} placeholder="Personal consultation&#10;Glossing & toning&#10;..." />
+            </BiField>
+            <BiField label={ts.processLabel + ' · Norsk'}>
+              <textarea rows="6" value={form.process_no} onChange={(e) => u('process_no', e.target.value)} className={textCls} />
+            </BiField>
+            <BiField label={ts.processLabel + ' · English'}>
+              <textarea rows="6" value={form.process_en} onChange={(e) => u('process_en', e.target.value)} className={textCls} />
+            </BiField>
+          </div>
+
+          <BiField label={ts.productsLabel}>
+            <textarea rows="4" value={form.products} onChange={(e) => u('products', e.target.value)} className={textCls} placeholder="Heart of Glass Shampoo&#10;K18 Molecular Repair&#10;..." />
+          </BiField>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <BiField label={ts.timeLabel + ' · NO'}>
+              <input value={form.time_no} onChange={(e) => u('time_no', e.target.value)} className={inputCls} placeholder="4–6 timer" />
+            </BiField>
+            <BiField label={ts.timeLabel + ' · EN'}>
+              <input value={form.time_en} onChange={(e) => u('time_en', e.target.value)} className={inputCls} placeholder="4–6 hours" />
+            </BiField>
+            <BiField label={ts.priceLabel + ' · NO'}>
+              <input value={form.price_no} onChange={(e) => u('price_no', e.target.value)} className={inputCls} placeholder="Fra 4 200 kr" />
+            </BiField>
+            <BiField label={ts.priceLabel + ' · EN'}>
+              <input value={form.price_en} onChange={(e) => u('price_en', e.target.value)} className={inputCls} placeholder="From 4 200 kr" />
+            </BiField>
+          </div>
+
+          <div className="flex items-center justify-end gap-4 pt-5 border-t border-line">
+            <button type="button" onClick={onCancel} className="text-sm tracking-wide text-taupe hover:text-terracotta">{ts.cancel}</button>
+            <PrimaryButton type="submit" disabled={saving}>{saving ? ts.saving : ts.save}</PrimaryButton>
+          </div>
+          {error && <p className="text-sm text-terracottaDark">{error}</p>}
+        </form>
+      );
+    }
+
+    function AddOnEditForm({ addOn, onSave, onCancel }) {
+      const { t } = useApp();
+      const ts = t.admin.services;
+      const isNew = !addOn.id;
+
+      const [form, setForm] = useState({
+        sort_order: addOn.sortOrder ?? 99,
+        name_no: addOn.name?.no || '',
+        name_en: addOn.name?.en || '',
+        price: addOn.price || '',
+      });
+      const [saving, setSaving] = useState(false);
+      const [error, setError] = useState('');
+      const u = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        setSaving(true); setError('');
+        const payload = {
+          sort_order: parseInt(form.sort_order, 10) || 0,
+          name_no: form.name_no.trim(),
+          name_en: form.name_en.trim(),
+          price: form.price.trim(),
+        };
+        const result = isNew
+          ? await sb.from('add_ons').insert(payload)
+          : await sb.from('add_ons').update(payload).eq('id', addOn.id);
+        setSaving(false);
+        if (result.error) setError(result.error.message || ts.errorSaving);
+        else onSave();
+      };
+
+      const inputCls = 'w-full bg-cream border border-line px-3 py-2 text-sm focus:outline-none focus:border-terracotta';
+
+      return (
+        <form onSubmit={onSubmit} className="bg-ivory card-shadow p-6 md:p-10 space-y-6 max-w-2xl">
+          <div className="flex items-center justify-between gap-3 pb-4 border-b border-line">
+            <h3 className="font-display text-2xl text-espresso">{isNew ? ts.addAddOn : ts.editService}</h3>
+            <button type="button" onClick={onCancel} className="text-xs tracking-widest uppercase text-taupe hover:text-terracotta">{ts.cancel}</button>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <BiField label={ts.sortOrder}>
+              <input type="number" value={form.sort_order} onChange={(e) => u('sort_order', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.priceLabel}>
+              <input required value={form.price} onChange={(e) => u('price', e.target.value)} className={inputCls} placeholder="450 kr" />
+            </BiField>
+            <BiField label={ts.nameLabel + ' · Norsk'}>
+              <input required value={form.name_no} onChange={(e) => u('name_no', e.target.value)} className={inputCls} />
+            </BiField>
+            <BiField label={ts.nameLabel + ' · English'}>
+              <input required value={form.name_en} onChange={(e) => u('name_en', e.target.value)} className={inputCls} />
+            </BiField>
+          </div>
+          <div className="flex items-center justify-end gap-4 pt-4 border-t border-line">
+            <button type="button" onClick={onCancel} className="text-sm tracking-wide text-taupe hover:text-terracotta">{ts.cancel}</button>
+            <PrimaryButton type="submit" disabled={saving}>{saving ? ts.saving : ts.save}</PrimaryButton>
+          </div>
+          {error && <p className="text-sm text-terracottaDark">{error}</p>}
+        </form>
       );
     }
 
