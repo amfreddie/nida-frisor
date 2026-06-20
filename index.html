@@ -256,6 +256,32 @@
         days: ['Mandag', 'Tirsdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lørdag', 'Søndag'],
         closed: 'Stengt',
         perfectFor: 'Perfekt for', perfectAfter: 'Perfekt etter', effect: 'Effekt',
+        admin: {
+          navTitle: 'Admin',
+          loginTitle: 'Logg inn',
+          loginLead: 'Logg inn for å se bestillinger, meldinger og nyhetsbrev.',
+          email: 'E-post', password: 'Passord',
+          signIn: 'Logg inn', signingIn: 'Logger inn…',
+          signInError: 'Feil e-post eller passord.',
+          signOut: 'Logg ut',
+          tabs: { bookings: 'Bestillinger', messages: 'Meldinger', newsletter: 'Nyhetsbrev', gallery: 'Galleri' },
+          status: { pending: 'Avventer', confirmed: 'Bekreftet', completed: 'Fullført', cancelled: 'Avlyst' },
+          filterAll: 'Alle',
+          bookingsEmpty: 'Ingen bestillinger ennå.',
+          messagesEmpty: 'Ingen meldinger ennå.',
+          newsletterEmpty: 'Ingen påmeldinger ennå.',
+          galleryEmpty: 'Ingen bilder lastet opp ennå.',
+          exportCsv: 'Eksporter til CSV',
+          uploadImage: 'Last opp bilde',
+          uploading: 'Laster opp…',
+          delete: 'Slett',
+          confirmDelete: 'Slett dette? Dette kan ikke angres.',
+          totalSubscribers: 'påmeldte',
+          noPhone: '—',
+          noDate: 'Ingen dato',
+          refresh: 'Oppdater',
+          noteFromGuest: 'Melding fra gjest',
+        },
       },
       en: {
         nav: { home: 'Home', about: 'About', services: 'Services', booking: 'Book', contact: 'Contact' },
@@ -414,6 +440,32 @@
         days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
         closed: 'Closed',
         perfectFor: 'Perfect for', perfectAfter: 'Perfect after', effect: 'Effect',
+        admin: {
+          navTitle: 'Admin',
+          loginTitle: 'Sign in',
+          loginLead: 'Sign in to see bookings, messages and newsletter signups.',
+          email: 'Email', password: 'Password',
+          signIn: 'Sign in', signingIn: 'Signing in…',
+          signInError: 'Incorrect email or password.',
+          signOut: 'Sign out',
+          tabs: { bookings: 'Bookings', messages: 'Messages', newsletter: 'Newsletter', gallery: 'Gallery' },
+          status: { pending: 'Pending', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' },
+          filterAll: 'All',
+          bookingsEmpty: 'No bookings yet.',
+          messagesEmpty: 'No messages yet.',
+          newsletterEmpty: 'No signups yet.',
+          galleryEmpty: 'No images uploaded yet.',
+          exportCsv: 'Export to CSV',
+          uploadImage: 'Upload image',
+          uploading: 'Uploading…',
+          delete: 'Delete',
+          confirmDelete: 'Delete this? This cannot be undone.',
+          totalSubscribers: 'subscribers',
+          noPhone: '—',
+          noDate: 'No date',
+          refresh: 'Refresh',
+          noteFromGuest: 'Note from guest',
+        },
       },
     };
 
@@ -1565,9 +1617,374 @@
           </div>
           <div className="max-w-7xl mx-auto px-6 lg:px-10 mt-14 pt-6 border-t border-cream/15 flex flex-col md:flex-row justify-between gap-3 text-xs text-cream/50">
             <div>{t.footer.rights}</div>
-            <div>Kirkegata 46 · Lillehammer · Norge</div>
+            <div>Kirkegata 46 · Lillehammer · Norge · <button onClick={() => nav('admin')} className="hover:text-champagne underline-offset-2 hover:underline">Admin</button></div>
           </div>
         </footer>
+      );
+    }
+
+    /* -----------------------------------------------------------
+     * Admin — login + dashboard
+     * --------------------------------------------------------- */
+    function AdminPage() {
+      const [session, setSession] = useState(null);
+      const [loadingSession, setLoadingSession] = useState(true);
+
+      useEffect(() => {
+        if (!sb) { setLoadingSession(false); return; }
+        sb.auth.getSession().then(({ data }) => {
+          setSession(data.session);
+          setLoadingSession(false);
+        });
+        const { data: { subscription } } = sb.auth.onAuthStateChange((_evt, s) => {
+          setSession(s);
+        });
+        return () => subscription.unsubscribe();
+      }, []);
+
+      if (loadingSession) return <div className="min-h-[60vh] flex items-center justify-center text-taupe">…</div>;
+      if (!session) return <AdminLogin />;
+      return <AdminDashboard session={session} />;
+    }
+
+    function AdminLogin() {
+      const { t } = useApp();
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [error, setError] = useState('');
+      const [submitting, setSubmitting] = useState(false);
+
+      const onSubmit = async (e) => {
+        e.preventDefault();
+        setSubmitting(true); setError('');
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        setSubmitting(false);
+        if (error) setError(t.admin.signInError);
+      };
+
+      return (
+        <section className="min-h-[80vh] flex items-center justify-center px-6 py-12">
+          <form onSubmit={onSubmit} className="w-full max-w-md bg-ivory card-shadow p-8 md:p-10">
+            <Eyebrow gold>{t.admin.navTitle}</Eyebrow>
+            <h1 className="font-display text-4xl text-espresso mt-3">{t.admin.loginTitle}</h1>
+            <p className="text-espresso/70 mt-3 text-sm">{t.admin.loginLead}</p>
+            <div className="mt-7 space-y-4">
+              <Field label={t.admin.email}>
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClasses} />
+              </Field>
+              <Field label={t.admin.password}>
+                <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClasses} />
+              </Field>
+            </div>
+            <div className="mt-6">
+              <PrimaryButton type="submit" disabled={submitting} block>
+                {submitting ? t.admin.signingIn : t.admin.signIn}
+              </PrimaryButton>
+            </div>
+            {error && <p className="mt-4 text-sm text-terracottaDark">{error}</p>}
+          </form>
+        </section>
+      );
+    }
+
+    function AdminDashboard({ session }) {
+      const { t } = useApp();
+      const [tab, setTab] = useState('bookings');
+      const signOut = async () => { await sb.auth.signOut(); };
+
+      const tabs = [
+        { id: 'bookings',   label: t.admin.tabs.bookings },
+        { id: 'messages',   label: t.admin.tabs.messages },
+        { id: 'newsletter', label: t.admin.tabs.newsletter },
+        { id: 'gallery',    label: t.admin.tabs.gallery },
+      ];
+
+      return (
+        <section className="pt-12 pb-24 px-6 lg:px-10 max-w-7xl mx-auto">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+            <div>
+              <Eyebrow gold>{t.admin.navTitle}</Eyebrow>
+              <h1 className="font-display text-4xl md:text-5xl text-espresso mt-2">Nida</h1>
+              <div className="text-xs text-taupe mt-2">{session.user.email}</div>
+            </div>
+            <button onClick={signOut} className="text-sm tracking-wide text-terracotta border-b border-terracotta pb-0.5">
+              {t.admin.signOut} →
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2 border-b border-line pb-3 mb-8">
+            {tabs.map(({ id, label }) => (
+              <button key={id} onClick={() => setTab(id)}
+                className={`px-4 py-2 text-xs tracking-widest uppercase transition-colors ${tab === id ? 'bg-espresso text-cream' : 'text-espresso/70 hover:text-terracotta'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'bookings'   && <AdminBookings />}
+          {tab === 'messages'   && <AdminMessages />}
+          {tab === 'newsletter' && <AdminNewsletter />}
+          {tab === 'gallery'    && <AdminGallery />}
+        </section>
+      );
+    }
+
+    function AdminBookings() {
+      const { t, lang } = useApp();
+      const [rows, setRows] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [filter, setFilter] = useState('all');
+
+      const load = async () => {
+        setLoading(true);
+        const { data } = await sb.from('bookings').select('*').order('created_at', { ascending: false });
+        setRows(data || []); setLoading(false);
+      };
+      useEffect(() => { load(); }, []);
+
+      const setStatus = async (id, status) => {
+        await sb.from('bookings').update({ status }).eq('id', id);
+        load();
+      };
+      const remove = async (id) => {
+        if (!window.confirm(t.admin.confirmDelete)) return;
+        await sb.from('bookings').delete().eq('id', id);
+        load();
+      };
+
+      const filtered = filter === 'all' ? rows : rows.filter(r => r.status === filter);
+      const filters = ['all', 'pending', 'confirmed', 'completed', 'cancelled'];
+      const statusBg = {
+        pending:   'bg-champagne/30 text-terracottaDark',
+        confirmed: 'bg-sage/20',
+        completed: 'bg-espresso/15 text-espresso',
+        cancelled: 'bg-blush/40 text-terracottaDark',
+      };
+
+      if (loading) return <div className="text-taupe">…</div>;
+
+      return (
+        <div>
+          <div className="flex flex-wrap items-center gap-2 mb-5">
+            {filters.map(f => (
+              <button key={f} onClick={() => setFilter(f)}
+                className={`px-3 py-1 text-xs tracking-widest uppercase transition-colors ${filter === f ? 'bg-terracotta text-cream' : 'border border-line text-espresso/70 hover:text-terracotta'}`}>
+                {f === 'all' ? t.admin.filterAll : t.admin.status[f]}
+                {f !== 'all' && ` · ${rows.filter(r => r.status === f).length}`}
+              </button>
+            ))}
+            <button onClick={load} className="ml-auto px-3 py-1 text-xs tracking-widest uppercase text-espresso/70 hover:text-terracotta">↻ {t.admin.refresh}</button>
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="text-espresso/70 italic py-8">{t.admin.bookingsEmpty}</p>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map(r => (
+                <article key={r.id} className="bg-ivory card-shadow p-5 grid md:grid-cols-12 gap-4">
+                  <div className="md:col-span-3">
+                    <div className="font-display text-lg text-espresso">{r.name}</div>
+                    <div className="text-xs text-taupe mt-1">{new Date(r.created_at).toLocaleString(lang === 'no' ? 'nb-NO' : 'en-GB')}</div>
+                  </div>
+                  <div className="md:col-span-3 text-sm">
+                    <div className="text-espresso">{r.service_name}</div>
+                    <div className="text-taupe mt-1">
+                      {r.preferred_date || t.admin.noDate}
+                      {r.preferred_time && ` · ${r.preferred_time}`}
+                    </div>
+                  </div>
+                  <div className="md:col-span-3 text-sm">
+                    <a href={'mailto:' + r.email} className="text-terracotta break-all">{r.email}</a>
+                    <div className="text-taupe mt-1">
+                      {r.phone ? <a href={'tel:' + r.phone}>{r.phone}</a> : t.admin.noPhone}
+                    </div>
+                  </div>
+                  <div className="md:col-span-3 flex flex-col items-start md:items-end gap-2">
+                    <select value={r.status || 'pending'} onChange={(e) => setStatus(r.id, e.target.value)}
+                      className={`text-xs tracking-widest uppercase px-2 py-1.5 border border-line ${statusBg[r.status] || 'bg-shell text-espresso'}`}>
+                      {Object.entries(t.admin.status).map(([k, v]) => (<option key={k} value={k}>{v}</option>))}
+                    </select>
+                    <button onClick={() => remove(r.id)} className="text-[10px] tracking-widest uppercase text-taupe hover:text-terracotta">{t.admin.delete}</button>
+                  </div>
+                  {r.notes && <div className="md:col-span-12 pt-3 border-t border-line text-sm text-espresso/80 italic">"{r.notes}"</div>}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AdminMessages() {
+      const { t, lang } = useApp();
+      const [rows, setRows] = useState([]);
+      const [loading, setLoading] = useState(true);
+
+      const load = async () => {
+        setLoading(true);
+        const { data } = await sb.from('contact_messages').select('*').order('created_at', { ascending: false });
+        setRows(data || []); setLoading(false);
+      };
+      useEffect(() => { load(); }, []);
+
+      const remove = async (id) => {
+        if (!window.confirm(t.admin.confirmDelete)) return;
+        await sb.from('contact_messages').delete().eq('id', id);
+        load();
+      };
+
+      if (loading) return <div className="text-taupe">…</div>;
+      if (rows.length === 0) return <p className="text-espresso/70 italic py-8">{t.admin.messagesEmpty}</p>;
+
+      return (
+        <div className="space-y-3">
+          <div className="flex justify-end mb-2">
+            <button onClick={load} className="px-3 py-1 text-xs tracking-widest uppercase text-espresso/70 hover:text-terracotta">↻ {t.admin.refresh}</button>
+          </div>
+          {rows.map(r => (
+            <article key={r.id} className="bg-ivory card-shadow p-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="font-display text-lg text-espresso">{r.name}</div>
+                  <a href={'mailto:' + r.email} className="text-sm text-terracotta">{r.email}</a>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="text-xs text-taupe">{new Date(r.created_at).toLocaleString(lang === 'no' ? 'nb-NO' : 'en-GB')}</div>
+                  <button onClick={() => remove(r.id)} className="text-[10px] tracking-widest uppercase text-taupe hover:text-terracotta">{t.admin.delete}</button>
+                </div>
+              </div>
+              <p className="mt-4 text-sm text-espresso/85 whitespace-pre-wrap leading-relaxed">{r.message}</p>
+            </article>
+          ))}
+        </div>
+      );
+    }
+
+    function AdminNewsletter() {
+      const { t, lang } = useApp();
+      const [rows, setRows] = useState([]);
+      const [loading, setLoading] = useState(true);
+
+      const load = async () => {
+        setLoading(true);
+        const { data } = await sb.from('newsletter_subscribers').select('*').order('created_at', { ascending: false });
+        setRows(data || []); setLoading(false);
+      };
+      useEffect(() => { load(); }, []);
+
+      const remove = async (id) => {
+        if (!window.confirm(t.admin.confirmDelete)) return;
+        await sb.from('newsletter_subscribers').delete().eq('id', id);
+        load();
+      };
+
+      const exportCsv = () => {
+        const header = 'email,signed_up_at,lang\n';
+        const body = rows.map(r => `${r.email},${r.created_at},${r.lang || ''}`).join('\n');
+        const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `nida-frisor-newsletter-${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      if (loading) return <div className="text-taupe">…</div>;
+
+      return (
+        <div>
+          <div className="flex flex-wrap items-center gap-3 mb-5">
+            <div className="font-display text-2xl text-espresso">{rows.length} <span className="text-sm text-taupe font-sans tracking-widest uppercase ml-1">{t.admin.totalSubscribers}</span></div>
+            <div className="ml-auto flex gap-3">
+              <button onClick={exportCsv} disabled={rows.length === 0}
+                className="bg-espresso text-cream px-4 py-2 text-xs tracking-widest uppercase disabled:opacity-40">
+                {t.admin.exportCsv}
+              </button>
+              <button onClick={load} className="px-3 py-1 text-xs tracking-widest uppercase text-espresso/70 hover:text-terracotta">↻ {t.admin.refresh}</button>
+            </div>
+          </div>
+          {rows.length === 0 ? (
+            <p className="text-espresso/70 italic py-8">{t.admin.newsletterEmpty}</p>
+          ) : (
+            <div className="bg-ivory card-shadow divide-y divide-line">
+              {rows.map(r => (
+                <div key={r.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <a href={'mailto:' + r.email} className="text-sm text-espresso truncate block">{r.email}</a>
+                    <div className="text-xs text-taupe mt-0.5">{new Date(r.created_at).toLocaleDateString(lang === 'no' ? 'nb-NO' : 'en-GB')}{r.lang ? ` · ${r.lang.toUpperCase()}` : ''}</div>
+                  </div>
+                  <button onClick={() => remove(r.id)} className="text-[10px] tracking-widest uppercase text-taupe hover:text-terracotta flex-shrink-0">{t.admin.delete}</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AdminGallery() {
+      const { t } = useApp();
+      const [files, setFiles] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [uploading, setUploading] = useState(false);
+
+      const load = async () => {
+        setLoading(true);
+        const { data } = await sb.storage.from(STORAGE_BUCKET).list('', { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+        setFiles((data || []).filter(f => f.name && !f.name.startsWith('.')));
+        setLoading(false);
+      };
+      useEffect(() => { load(); }, []);
+
+      const onUpload = async (e) => {
+        const list = Array.from(e.target.files || []);
+        if (list.length === 0) return;
+        setUploading(true);
+        for (const file of list) {
+          const safeName = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-');
+          const filename = `${Date.now()}-${safeName}`;
+          await sb.storage.from(STORAGE_BUCKET).upload(filename, file, { cacheControl: '3600', upsert: false });
+        }
+        setUploading(false);
+        e.target.value = '';
+        load();
+      };
+
+      const remove = async (name) => {
+        if (!window.confirm(t.admin.confirmDelete)) return;
+        await sb.storage.from(STORAGE_BUCKET).remove([name]);
+        load();
+      };
+
+      const urlFor = (name) => sb.storage.from(STORAGE_BUCKET).getPublicUrl(name).data.publicUrl;
+
+      if (loading) return <div className="text-taupe">…</div>;
+
+      return (
+        <div>
+          <div className="flex flex-wrap items-center gap-3 mb-5">
+            <label className="inline-flex items-center gap-2 bg-terracotta hover:bg-terracottaDark text-cream px-5 py-2.5 text-xs tracking-widest uppercase cursor-pointer">
+              {uploading ? t.admin.uploading : t.admin.uploadImage}
+              <input type="file" accept="image/*" multiple onChange={onUpload} disabled={uploading} className="hidden" />
+            </label>
+            <button onClick={load} className="ml-auto px-3 py-1 text-xs tracking-widest uppercase text-espresso/70 hover:text-terracotta">↻ {t.admin.refresh}</button>
+          </div>
+          {files.length === 0 ? (
+            <p className="text-espresso/70 italic py-8">{t.admin.galleryEmpty}</p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {files.map(f => (
+                <div key={f.name} className="relative group aspect-square overflow-hidden bg-shell">
+                  <img src={urlFor(f.name)} alt="" className="w-full h-full object-cover" />
+                  <button onClick={() => remove(f.name)}
+                    className="absolute top-2 right-2 bg-espresso/85 text-cream text-[10px] tracking-widest uppercase px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {t.admin.delete}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       );
     }
 
@@ -1582,6 +1999,7 @@
         case 'services': return <ServicesPage />;
         case 'booking': return <BookingPage />;
         case 'contact': return <ContactPage />;
+        case 'admin': return <AdminPage />;
         default: return <HomePage />;
       }
     }
